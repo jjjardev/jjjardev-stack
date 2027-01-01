@@ -10,12 +10,6 @@
 - Environment facts: Linux, Python 3.12.3, SQLite 3.45.1, pytest 9.1.1, ruff, Playwright 1.64.0 + Chromium; TAM skill at `/home/jjjarder/.agents/skills/the-artifact-method`
 - Context estimate: post-audit/design integration session, within budget
 - Reset marker: 2027-01-01, Stage 5/6/7 automated complete, this handoff
-- Open loops:
-  - Stage 3 human hands-on use not yet performed (automated CLI/browser smoke only).
-  - Stage 7 human acceptance signature pending.
-  - Atomic multi-database crash-intent staging from spec 5.2 deferred (S2-05 / C1-3): single SQLite transaction across attached WAL vaults; host crash mid-commit could split a multi-vault write and `jds check` reports the resulting defect.
-  - Fetcher/parser/embedder/renderer plugin wiring beyond discovery and warning isolation deferred (S2-06 / C2-09); search and solver plugins are wired.
-  - Theme cycle button does not announce the next state (minor design nit D2-17).
-  - Optional dense/documents extras not installed in this environment; missing-extra behavior and dense branch are unit-tested/monkeypatched.
-  - Stage 9 public release/push intentionally not done; Oracle said “do not push it yet”.
+- Open loops: Stage 3 human hands-on use pending; Stage 7 human acceptance signature pending; atomic multi-database crash-intent staging (S2-05/C1-3) deferred; fetcher/parser/embedder/renderer plugin wiring (S2-06/C2-09) deferred; minor design nit D2-17 theme button next-state cue open; optional dense/documents extras not installed/tested as extras; Stage 9 push/release withheld by Oracle.
+- Gate receipts: freeze gates PASS; Stage 2 sweep PASS (171 tests at that commit); Stage 8 sweep PASS (180 tests); browser receipt 22/22; webtap gallery_audit 10/10; ac-runner coverage 139/139; performance search p95 374.6 ms, gallery p95 42.9 ms, check 0.46 s; fresh-subagent resume PASS; wheel build + clean-venv init/check PASS.
 - Last updated: 2027-01-01 by Builder
