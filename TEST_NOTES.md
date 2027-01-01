@@ -134,6 +134,20 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 - Install chain: downloaded wheel + `SHA256SUMS` from GitHub, `sha256sum -c` OK, installed into `~/.local/share/jjjardev-stack/venv` → `jds 0.1.2`; global skill updated with `npx skills@1.13.1 update jjjardev-stack -g -y` → metadata `version: "0.1.2"`, `SKILL.md` matches repo; `~/jjjardev-workspace/{SKILL.md,AGENTS.md,skill_reference/}` synced; `jds --workspace ~/jjjardev-workspace check` PASS.
 - CI: runs `53108479571` (`main`) and `53108483127` (tag `v0.1.2`) PASS on Python 3.11 and 3.12 with actions v7.
 
+## v0.1.3 release — curation, freshness, pagination, token hygiene (2027-01-01)
+
+- Incorporated the shared-memory feedback:
+  - `jds memory list` now defaults to active cards only (same visibility as default search); `--all` includes retained promoted/archived/superseded/expired history; `jds memory show ID` exposes `promoted_to` for promoted twins.
+  - `--limit N` / `--offset N` paginate `memory list` after filtering/sorting; invalid values exit 2.
+  - `--stale-days N` filters active asserted cards whose `updated_at` is older than N days; `jds resume` writes a stderr warning when a handoff-referenced asserted card is older than 30 days (stdout/JSON unchanged).
+  - Memory fields/bodies are redacted on add/update/supersede/consolidation for URL `?token=` values, `JDS_WEB_TOKEN=` assignments, bearer/authorization strings, and secret-named env values. Redacted the leaked live viewer token from workspace card `st_01MB82DMREP3R12EVRKK2G7F9N` (and confirmed a full workspace byte scan has no token remaining); the running viewer PID 114656 still uses that token until restarted.
+  - `.gitignore` hardened with `outbound_data/`, `outbox/`, `backups/`, `*.db*`, `*.sqlite*`; `~/jjjardev-workspace/.gitignore` added deny-all (`*`, `!.gitignore`).
+  - Docs updated: `cli.md`, `memory-model.md`, `security.md`, `handoff.md`, `SKILL.md`, runtime `agents_doc.md`, README; new `tests/test_curation_fixes.py` (203 tests total).
+- Release commit `c38acba`; tag `v0.1.3`; release https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.3; assets `jjjardev_stack-0.1.3-py3-none-any.whl` (152,527 bytes, sha256 `58fd48e132403a930ee13f3198da3bb42258e9ad3cf6fcf62ccdc7d2defbd21d`) and `SHA256SUMS`.
+- Validation: 203 tests, ruff check/format, compileall, spec verifier, spec-diff PASS; clean-venv install + `jds init`/`jds check` PASS.
+- Install chain: downloaded wheel + `SHA256SUMS` from GitHub, `sha256sum -c` OK, installed → `jds 0.1.3`; global skill updated → metadata `version: "0.1.3"`, `SKILL.md` matches repo; `~/jjjardev-workspace/{SKILL.md,AGENTS.md,skill_reference/}` synced; `jds check` PASS; live workspace default list shows 8 active short_term cards instead of 32, `--all` shows 24 promoted + 8 active.
+- CI: runs `53117464785` (`main`) and `53117468470` (tag `v0.1.3`) PASS on Python 3.11/3.12 with actions v7.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -143,4 +157,5 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
 6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
 7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
-8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval, v0.1.1 followed explicit approval for the friction fixes, and v0.1.2 followed explicit approval to ship the memory-cadence docs update.
+8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval, v0.1.1 followed explicit approval for the friction fixes, v0.1.2 shipped the memory-cadence docs update, and v0.1.3 followed explicit approval for curation/freshness/token-hygiene fixes.
+9. Semantic quality (`what` a card says, not just length or recency) remains writer discipline: the system enforces visibility, pagination, and 30-day freshness surfacing (`--stale-days`, resume warning) but does not judge prose quality or completeness.
