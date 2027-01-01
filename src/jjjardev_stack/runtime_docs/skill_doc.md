@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.11+ and a harness with shell/file tools. First setup needs PyPI or a wheel; research commands use network.
 metadata:
   author: jjjardev
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # jjjardev-stack

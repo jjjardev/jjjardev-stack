@@ -66,7 +66,7 @@ This installs the `jjjardev_stack` package and the `jds` console script. On Wind
 
 ```bash
 python3 -m pip wheel . --no-deps -w dist
-python3 -m pip install dist/jjjardev_stack-0.1.0-py3-none-any.whl
+python3 -m pip install dist/jjjardev_stack-0.1.1-py3-none-any.whl
 ```
 
 If you prefer not to activate the environment, replace `jds` in the examples below with `python3 -m jjjardev_stack`.
