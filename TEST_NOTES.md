@@ -94,6 +94,13 @@ A fresh clean clone with no global `jds` was given to a subagent acting as a har
 
 Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-ac`), spec-diff (`--strict`), audit gate-check, AC coverage, ruff lint/format, compileall, 193 tests, Playwright 24/24, Webtap 10/10, secret-pattern scan, README structure/link validation, clean wheel build/install with automatic-startup runtime docs, and process/port cleanup. All passed; working tree clean after the sweep documentation commit.
 
+## skills.sh / Agent Skills compatibility check (2027-01-01)
+
+- `SKILL.md` frontmatter validates with `name: jjjardev-stack`, description, `license: MIT`, compatibility, and metadata; `SKILL.md` remains under 500 lines with `skill_reference/` progressive-disclosure docs.
+- `npx skills@1.13.1 add <local-clean-clone> --list` found `jjjardev-stack`; `--skill jjjardev-stack --copy -y -a opencode` installed cleanly under `.agents/skills/jjjardev-stack` from a clean clone (1.2 MB including source needed for bootstrap).
+- A fresh subagent acting as a harness received the skill cast in a host project whose only skill source was the skills.sh-installed `.agents/skills/jjjardev-stack`. With no global `jds`, it followed Automatic startup, installed `jds 0.1.0` into `$HOME/.local/share/jjjardev-stack/venv` without modifying the skill folder, initialized the host workspace, passed `jds check`, stored a memory, and set/validated the handoff. No user terminal commands were needed.
+- Public GitHub repo should be named `jjjardev-stack` to match the skill name; public skills.sh indexing/audit has not been exercised because the repository has not been pushed yet.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
