@@ -45,7 +45,7 @@ def new_id(prefix: str, *, now_ms: int | None = None) -> str:
 
 
 def valid_id(value: str, prefix: str | None = None) -> bool:
-    if not isinstance(value, str) or len(value) != 30:
+    if not isinstance(value, str):
         return False
     for p in PREFIX_TO_VAULT:
         if value.startswith(p):

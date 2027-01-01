@@ -12,13 +12,13 @@ import json
 import sqlite3
 import struct
 import zlib
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Self
 
 from .config import Config
 from .errors import DomainError
-from .ids import PREFIX_TO_TYPE, VAULT_TYPES, vault_for_id
-from .models import now_iso
+from .ids import vault_for_id
 
 SCHEMAS = ("raw", "distilled", "short_term", "long_term", "temporary")
 
@@ -159,11 +159,7 @@ def chunk_bytes(data: bytes, *, min_size: int = 64 * 1024, target: int = 256 * 1
         h = ((h << 1) + _GEAR[data[i]]) & 0xFFFFFFFFFFFFFFFF
         i += 1
         size = i - start
-        if size >= min_size and ((h & mask) == 0 or size >= target):
-            chunks.append(data[start:i])
-            start = i
-            h = 0
-        elif size >= max_size:
+        if size >= min_size and ((h & mask) == 0 or size >= target) or size >= max_size:
             chunks.append(data[start:i])
             start = i
             h = 0
@@ -200,7 +196,7 @@ class VaultStore:
         except sqlite3.Error:
             pass
 
-    def __enter__(self) -> "VaultStore":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:

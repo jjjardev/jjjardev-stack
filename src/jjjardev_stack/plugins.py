@@ -24,9 +24,9 @@ def discover_plugins(kind: str) -> dict[str, Any]:
         for ep in selected:
             try:
                 out[ep.name] = ep.load()
-            except Exception:
+            except Exception:  # noqa: BLE001, S112 - a broken plugin is skipped by contract
                 continue
-    except Exception:
+    except Exception:  # noqa: BLE001 - entry-point discovery failure degrades to no plugins
         return {}
     return out
 

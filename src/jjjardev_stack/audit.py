@@ -36,9 +36,8 @@ def append_audit(
     path = Path(workspace) / "state" / "audit.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(record, ensure_ascii=False, sort_keys=True)
-    with _LOCK:
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+    with _LOCK, path.open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
     return record
 
 

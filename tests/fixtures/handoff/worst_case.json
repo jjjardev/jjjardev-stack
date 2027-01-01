@@ -1,0 +1,138 @@
+{
+  "handoff": {
+    "schema_version": 1,
+    "task": "Worst case resume fixture task label tttttttttttttttttttttttttttttttttttttttttt",
+    "memories": [
+      {
+        "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8A",
+        "why": "Why this memory matters for the resumed task wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      },
+      {
+        "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8B",
+        "why": "Why this memory matters for the resumed task wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      },
+      {
+        "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8C",
+        "why": "Why this memory matters for the resumed task wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      },
+      {
+        "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8D",
+        "why": "Why this memory matters for the resumed task wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      },
+      {
+        "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8E",
+        "why": "Why this memory matters for the resumed task wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      }
+    ],
+    "next_action": "Next action for the resumed task nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "gate": "Gate label for the resumed task gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+    "updated_at": "2027-01-01T00:00:00Z"
+  },
+  "memories": [
+    {
+      "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8A",
+      "type": "long_term",
+      "headline": "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima",
+      "abstract": "evidence memory verified source context record system result archive claim note study detail signal graph vault search query answer trace alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike novembr oscar papa quebec romeo sierra tango",
+      "tags": [
+        "tagaxxxxxxxxxxxxxxxxxxx",
+        "tagbxxxxxxxxxxxxxxxxxxx",
+        "tagcxxxxxxxxxxxxxxxxxxx",
+        "tagdxxxxxxxxxxxxxxxxxxx",
+        "tagexxxxxxxxxxxxxxxxxxx",
+        "tagfxxxxxxxxxxxxxxxxxxx"
+      ],
+      "project": "project-pppppppppppppppppppppppppppppppp",
+      "importance": 0.5,
+      "confidence": 0.5,
+      "verification": "asserted",
+      "status": "active",
+      "body": "Worst-case body 1.",
+      "kind": "personal_memory"
+    },
+    {
+      "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8B",
+      "type": "long_term",
+      "headline": "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima",
+      "abstract": "evidence memory verified source context record system result archive claim note study detail signal graph vault search query answer trace alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike novembr oscar papa quebec romeo sierra tango",
+      "tags": [
+        "tagaxxxxxxxxxxxxxxxxxxx",
+        "tagbxxxxxxxxxxxxxxxxxxx",
+        "tagcxxxxxxxxxxxxxxxxxxx",
+        "tagdxxxxxxxxxxxxxxxxxxx",
+        "tagexxxxxxxxxxxxxxxxxxx",
+        "tagfxxxxxxxxxxxxxxxxxxx"
+      ],
+      "project": "project-pppppppppppppppppppppppppppppppp",
+      "importance": 0.5,
+      "confidence": 0.5,
+      "verification": "asserted",
+      "status": "active",
+      "body": "Worst-case body 2.",
+      "kind": "personal_memory"
+    },
+    {
+      "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8C",
+      "type": "long_term",
+      "headline": "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima",
+      "abstract": "evidence memory verified source context record system result archive claim note study detail signal graph vault search query answer trace alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike novembr oscar papa quebec romeo sierra tango",
+      "tags": [
+        "tagaxxxxxxxxxxxxxxxxxxx",
+        "tagbxxxxxxxxxxxxxxxxxxx",
+        "tagcxxxxxxxxxxxxxxxxxxx",
+        "tagdxxxxxxxxxxxxxxxxxxx",
+        "tagexxxxxxxxxxxxxxxxxxx",
+        "tagfxxxxxxxxxxxxxxxxxxx"
+      ],
+      "project": "project-pppppppppppppppppppppppppppppppp",
+      "importance": 0.5,
+      "confidence": 0.5,
+      "verification": "asserted",
+      "status": "active",
+      "body": "Worst-case body 3.",
+      "kind": "personal_memory"
+    },
+    {
+      "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8D",
+      "type": "long_term",
+      "headline": "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima",
+      "abstract": "evidence memory verified source context record system result archive claim note study detail signal graph vault search query answer trace alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike novembr oscar papa quebec romeo sierra tango",
+      "tags": [
+        "tagaxxxxxxxxxxxxxxxxxxx",
+        "tagbxxxxxxxxxxxxxxxxxxx",
+        "tagcxxxxxxxxxxxxxxxxxxx",
+        "tagdxxxxxxxxxxxxxxxxxxx",
+        "tagexxxxxxxxxxxxxxxxxxx",
+        "tagfxxxxxxxxxxxxxxxxxxx"
+      ],
+      "project": "project-pppppppppppppppppppppppppppppppp",
+      "importance": 0.5,
+      "confidence": 0.5,
+      "verification": "asserted",
+      "status": "active",
+      "body": "Worst-case body 4.",
+      "kind": "personal_memory"
+    },
+    {
+      "id": "lt_01JQ8Z3K5N0A2B3C4D5E6F7G8E",
+      "type": "long_term",
+      "headline": "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima",
+      "abstract": "evidence memory verified source context record system result archive claim note study detail signal graph vault search query answer trace alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike novembr oscar papa quebec romeo sierra tango",
+      "tags": [
+        "tagaxxxxxxxxxxxxxxxxxxx",
+        "tagbxxxxxxxxxxxxxxxxxxx",
+        "tagcxxxxxxxxxxxxxxxxxxx",
+        "tagdxxxxxxxxxxxxxxxxxxx",
+        "tagexxxxxxxxxxxxxxxxxxx",
+        "tagfxxxxxxxxxxxxxxxxxxx"
+      ],
+      "project": "project-pppppppppppppppppppppppppppppppp",
+      "importance": 0.5,
+      "confidence": 0.5,
+      "verification": "asserted",
+      "status": "active",
+      "body": "Worst-case body 5.",
+      "kind": "personal_memory"
+    }
+  ]
+}

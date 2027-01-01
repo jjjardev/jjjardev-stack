@@ -1,13 +1,585 @@
-"""Main-owned local web presentation server."""
+"""Local token-gated read-only presentation server (sections 3.8 and 5.5)."""
 
 from __future__ import annotations
 
+import csv
+import hmac
+import html
+import io
+import json
+import mimetypes
+import os
+import secrets
+import stat
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
+
+from .audit import read_audit
 from .config import Config
+from .errors import StackError, UsageError
+from .ids import valid_id
+from .memory import get_memory
+from .vaults import VaultStore
+
+COOKIE_NAME = "jds_web"
+ACTIVE_TYPES = {"html", "svg"}
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def resolve_token(config: Config) -> tuple[str, str]:
-    raise NotImplementedError
+    env_token = os.environ.get("JDS_WEB_TOKEN")
+    if env_token is not None:
+        if len(env_token) < 16:
+            raise UsageError("JDS_WEB_TOKEN must be at least 16 characters")
+        return env_token, "env"
+    token_file = os.environ.get("JDS_WEB_TOKEN_FILE")
+    if token_file:
+        path = Path(token_file).expanduser()
+        if not path.exists() or path.is_symlink() or not path.is_file():
+            raise UsageError(f"JDS_WEB_TOKEN_FILE is not a regular file: {token_file}")
+        mode = stat.S_IMODE(path.stat().st_mode)
+        if mode != 0o600:
+            raise UsageError("JDS_WEB_TOKEN_FILE must have mode 0600")
+        try:
+            token = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise UsageError(f"cannot read JDS_WEB_TOKEN_FILE: {exc}") from exc
+        token = token.removesuffix("\n")
+        if len(token) < 16:
+            raise UsageError("token in JDS_WEB_TOKEN_FILE must be at least 16 characters")
+        return token, "file"
+    return secrets.token_urlsafe(32), "generated"
+
+
+def _esc(value: object) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def _load_manifest(artifacts_root: Path, artifact_id: str) -> dict | None:
+    if not valid_id(artifact_id, "art_"):
+        return None
+    path = artifacts_root / artifact_id / "manifest.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _select_version(manifest: dict, version: int | None = None) -> dict | None:
+    versions = manifest.get("versions") or []
+    if not versions:
+        return None
+    if version is None:
+        return max(versions, key=lambda v: int(v["version"]))
+    for item in versions:
+        if int(item.get("version", -1)) == int(version):
+            return item
+    return None
+
+
+def _all_manifests(config: Config) -> list[dict]:
+    root = config.artifacts_dir
+    out: list[dict] = []
+    if not root.is_dir():
+        return out
+    for path in sorted(root.glob("art_*/manifest.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict):
+            out.append(data)
+    return out
+
+
+def _safe_rel(raw: str) -> str | None:
+    if not raw or "\x00" in raw or raw.startswith("/") or "\\" in raw:
+        return None
+    rel = Path(raw)
+    if any(part in {"..", ""} for part in rel.parts):
+        return None
+    return rel.as_posix()
+
+
+def _artifact_file(config: Config, artifact_id: str, version: int, rel: str) -> tuple[Path, dict, dict] | None:
+    if not valid_id(artifact_id, "art_"):
+        return None
+    manifest = _load_manifest(config.artifacts_dir, artifact_id)
+    if not manifest:
+        return None
+    ver = _select_version(manifest, version)
+    if not ver:
+        return None
+    safe = _safe_rel(rel)
+    if safe is None:
+        return None
+    files = {f["path"]: f for f in ver.get("files", [])}
+    if safe not in files:
+        return None
+    version_dir = (config.artifacts_dir / artifact_id / "versions" / str(version)).resolve()
+    target = (version_dir / "files" / safe).resolve()
+    try:
+        target.relative_to(version_dir)
+    except ValueError:
+        return None
+    if not target.is_file():
+        return None
+    return target, files[safe], ver
+
+
+def _render_markdown(text: str) -> str:
+    lines = text.splitlines()
+    out: list[str] = []
+    in_code = False
+    for line in lines:
+        if line.strip().startswith("```"):
+            if in_code:
+                out.append("</code></pre>")
+                in_code = False
+            else:
+                out.append("<pre><code>")
+                in_code = True
+            continue
+        if in_code:
+            out.append(_esc(line) + "\n")
+            continue
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            level = min(6, len(stripped) - len(stripped.lstrip("#")))
+            out.append(f"<h{level}>{_esc(stripped[level:].strip())}</h{level}>")
+        elif not stripped:
+            out.append("<p></p>")
+        else:
+            esc = _esc(line)
+            esc = esc.replace("**", "<strong>", 1).replace("**", "</strong>", 1) if esc.count("**") >= 2 else esc
+            out.append(f"<p>{esc}</p>")
+    if in_code:
+        out.append("</code></pre>")
+    return "\n".join(out)
+
+
+def _render_preview_inline(ver: dict, rel_path: str, content: str, media_type: str) -> str:
+    atype = ver.get("type") or "generic"
+    if media_type == "text/csv" or rel_path.endswith(".csv"):
+        try:
+            rows = list(csv.reader(io.StringIO(content)))
+        except csv.Error:
+            rows = []
+        body = ["<table class='data-table'>"]
+        for idx, row in enumerate(rows[:200]):
+            tag = "th" if idx == 0 else "td"
+            body.append("<tr>" + "".join(f"<{tag}>{_esc(c)}</{tag}>" for c in row) + "</tr>")
+        body.append("</table>")
+        return "".join(body)
+    if media_type == "application/json" or rel_path.endswith(".json"):
+        try:
+            pretty = json.dumps(json.loads(content), ensure_ascii=False, indent=2)
+        except json.JSONDecodeError:
+            pretty = content
+        return f"<pre class='json-preview'>{_esc(pretty)}</pre>"
+    if media_type in {"text/markdown", "text/x-markdown"} or rel_path.endswith(".md"):
+        return f"<div class='markdown-preview'>{_render_markdown(content)}</div>"
+    if atype in {"txt", "experiment", "generic"} or media_type.startswith("text/"):
+        return f"<pre class='text-preview'>{_esc(content)}</pre>"
+    return f"<p>Preview not available for {_esc(rel_path)}.</p>"
+
+
+def _page(title: str, body: str, *, active: str = "gallery") -> bytes:
+    nav = (
+        "<header class='site-header'><div class='brand'>jjjardev-stack</div>"
+        "<nav class='site-nav'>"
+        f"<a href='/' class='{'active' if active == 'gallery' else ''}'>Gallery</a>"
+        f"<a href='/audit' class='{'active' if active == 'audit' else ''}'>Audit</a>"
+        "</nav><button id='theme-toggle' type='button' class='theme-toggle' aria-label='Toggle color theme'>Theme</button>"
+        "</header>"
+    )
+    doc = (
+        "<!doctype html><html lang='en' data-theme='system'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>{_esc(title)} — jjjardev-stack</title>"
+        "<link rel='stylesheet' href='/static/style.css'>"
+        "<script defer src='/static/app.js'></script></head><body>"
+        f"{nav}<main class='container'>{body}</main>"
+        "<footer class='site-footer'>jjjardev-stack local viewer · read-only</footer></body></html>"
+    )
+    return doc.encode("utf-8")
+
+
+def _render_gallery(config: Config, query: dict[str, list[str]]) -> bytes:
+    q = (query.get("q") or [""])[0].strip().lower()
+    type_filter = (query.get("type") or [""])[0].strip().lower()
+    tag_filter = (query.get("tag") or [""])[0].strip().lower()
+    sort = (query.get("sort") or ["updated"])[0]
+    manifests = _all_manifests(config)
+    tags_by_artifact: dict[str, set[str]] = {}
+    if tag_filter:
+        store = VaultStore(config)
+        try:
+            for m in manifests:
+                tags: set[str] = set()
+                for mid in m.get("source_memory_ids") or []:
+                    try:
+                        rec = get_memory(store, mid, with_body=False)
+                        tags.update(rec.get("tags") or [])
+                    except (StackError, ValueError, KeyError):
+                        continue
+                tags_by_artifact[m.get("id", "")] = tags
+        finally:
+            store.close()
+    rows = []
+    for m in manifests:
+        latest = _select_version(m)
+        if not latest:
+            continue
+        text = f"{m.get('title','')} {m.get('type','')} {m.get('id','')}".lower()
+        if q and q not in text:
+            continue
+        if type_filter and str(m.get("type", "")).lower() != type_filter:
+            continue
+        if tag_filter and tag_filter not in tags_by_artifact.get(m.get("id", ""), set()):
+            continue
+        rows.append((m, latest))
+    if sort == "title":
+        rows.sort(key=lambda x: str(x[0].get("title", "")).lower())
+    elif sort == "type":
+        rows.sort(key=lambda x: (str(x[0].get("type", "")), str(x[0].get("title", "")).lower()))
+    else:
+        rows.sort(key=lambda x: str(x[1].get("created_at", "")), reverse=True)
+    cards = []
+    for m, latest in rows:
+        aid = _esc(m.get("id", ""))
+        vstatus = str(latest.get("verification_status", "unverified"))
+        cards.append(
+            "<article class='artifact-card'>"
+            f"<div class='card-top'><span class='badge badge-type'>{_esc(m.get('type',''))}</span>"
+            f"<span class='badge badge-{_esc(vstatus)}'>{_esc(vstatus)}</span></div>"
+            f"<h2><a href='/artifacts/{aid}'>{_esc(m.get('title','Untitled'))}</a></h2>"
+            f"<p class='meta'>version {_esc(latest.get('version','1'))} · {_esc(latest.get('created_at',''))}</p>"
+            "</article>"
+        )
+    toolbar = (
+        "<section class='page-head'><h1>Artifacts</h1>"
+        "<form class='toolbar' method='get' action='/'>"
+        f"<input type='search' name='q' value='{_esc(q)}' placeholder='Search artifact metadata' aria-label='Search artifacts'>"
+        "<select name='type' aria-label='Filter by type'><option value=''>All types</option>"
+        + "".join(f"<option value='{_esc(t)}' {'selected' if t == type_filter else ''}>{_esc(t)}</option>"
+                  for t in ("md", "txt", "html", "json", "csv", "svg", "experiment", "generic"))
+        + "</select><input type='text' name='tag' value='"
+        + _esc(tag_filter)
+        + "' placeholder='Tag filter' aria-label='Filter by tag'>"
+        "<select name='sort' aria-label='Sort artifacts'>"
+        + "".join(f"<option value='{_esc(v)}' {'selected' if v == sort else ''}>{_esc(label)}</option>"
+                  for v, label in (("updated", "Newest"), ("title", "Title"), ("type", "Type")))
+        + "</select><button type='submit'>Filter</button></form></section>"
+    )
+    if cards:
+        body = toolbar + "<section class='gallery'>" + "".join(cards) + "</section>"
+    else:
+        body = toolbar + "<section class='empty-state'><h2>No artifacts yet</h2><p>Create one with <code>jds artifact create</code>.</p></section>"
+    return _page("Artifacts", body, active="gallery")
+
+
+def _render_detail(config: Config, artifact_id: str, query: dict[str, list[str]]) -> tuple[int, bytes]:
+    manifest = _load_manifest(config.artifacts_dir, artifact_id)
+    if not manifest:
+        return 404, _page("Not found", "<section class='empty-state'><h1>Artifact not found</h1><p><a href='/'>Back to gallery</a></p></section>")
+    ver_param = (query.get("version") or [""])[0]
+    try:
+        version = int(ver_param) if ver_param else None
+    except ValueError:
+        version = None
+    ver = _select_version(manifest, version)
+    if not ver:
+        return 404, _page("Not found", "<section class='empty-state'><h1>Version not found</h1><p><a href='/'>Back to gallery</a></p></section>")
+    aid = manifest["id"]
+    vnum = int(ver["version"])
+    files = ver.get("files", [])
+    preview_html = "<p class='muted'>No previewable file in this version.</p>"
+    for f in files:
+        path = f["path"]
+        mt = f.get("media_type") or mimetypes.guess_type(path)[0] or "application/octet-stream"
+        if manifest.get("type") in ACTIVE_TYPES or path.lower().endswith((".html", ".htm", ".svg")):
+            src = f"/artifacts/{quote(aid)}/preview/{vnum}/{quote(path)}"
+            preview_html = (
+                f"<iframe class='preview-frame' title='Artifact preview: {_esc(path)}' "
+                f"sandbox='allow-scripts' src='{src}'></iframe>"
+            )
+            break
+        if path.lower().endswith((".md", ".markdown", ".txt", ".json", ".csv")) or mt.startswith("text/"):
+            target = config.artifacts_dir / aid / "versions" / str(vnum) / "files" / path
+            if target.is_file():
+                text = target.read_text(encoding="utf-8", errors="replace")
+                preview_html = _render_preview_inline(ver, path, text, mt)
+                break
+    file_links = "".join(
+        f"<li><a href='/artifacts/{quote(aid)}/file/{vnum}/{quote(f['path'])}'>{_esc(f['path'])}</a>"
+        f" <span class='muted'>{_esc(f.get('bytes', 0))} bytes</span></li>"
+        for f in files
+    )
+    versions = "".join(
+        f"<li><a href='/artifacts/{quote(aid)}?version={int(v['version'])}'>version {int(v['version'])}</a>"
+        f" <span class='muted'>{_esc(v.get('created_at',''))}</span></li>"
+        for v in sorted(manifest.get("versions", []), key=lambda x: int(x["version"]), reverse=True)
+    )
+    store = VaultStore(config)
+    sources_html = []
+    try:
+        for sid in manifest.get("source_memory_ids") or []:
+            try:
+                rec = get_memory(store, sid, with_body=False)
+                sources_html.append(
+                    f"<li><span class='badge badge-type'>{_esc(rec.get('type',''))}</span> "
+                    f"<strong>{_esc(sid)}</strong> — {_esc(rec.get('headline',''))} "
+                    f"<span class='badge'>{_esc(rec.get('verification',''))}</span></li>"
+                )
+            except (StackError, ValueError, KeyError):
+                sources_html.append(f"<li><strong>{_esc(sid)}</strong> <span class='badge'>missing</span></li>")
+    finally:
+        store.close()
+    runs_html = ""
+    exp = ver.get("experiment")
+    if isinstance(exp, dict):
+        run_rows = []
+        for rid in exp.get("runs") or []:
+            rp = config.artifacts_dir / aid / "versions" / str(vnum) / "runs" / rid / "run.json"
+            try:
+                run = json.loads(rp.read_text(encoding="utf-8"))
+                run_rows.append(
+                    f"<li><strong>{_esc(rid)}</strong> — status {_esc(run.get('status'))} · exit {_esc(run.get('exit_code'))} "
+                    f"· {_esc(run.get('duration_ms'))} ms</li>"
+                )
+            except (OSError, json.JSONDecodeError):
+                run_rows.append(f"<li><strong>{_esc(rid)}</strong> — run record unavailable</li>")
+        runs_html = (
+            "<section class='panel'><h3>Experiment runs</h3><ul class='run-list'>"
+            + ("".join(run_rows) or "<li class='muted'>No runs recorded.</li>")
+            + "</ul></section>"
+        )
+    sources_block = "".join(sources_html) or "<li class='muted'>No source memories cited.</li>"
+    files_block = file_links or "<li class='muted'>No files.</li>"
+    body = (
+        f"<p><a href='/'>&larr; Back to gallery</a></p>"
+        f"<section class='page-head'><div><h1>{_esc(manifest.get('title','Untitled'))}</h1>"
+        f"<p class='meta'><span class='badge badge-type'>{_esc(manifest.get('type',''))}</span> "
+        f"version {vnum} · {_esc(manifest.get('renderer',''))} · "
+        f"<span class='badge'>{_esc(ver.get('verification_status','unverified'))}</span></p></div></section>"
+        "<div class='detail-layout'><section class='preview-pane panel'>"
+        f"<h2>Preview</h2>{preview_html}</section>"
+        "<aside class='sidebar'>"
+        f"<section class='panel'><h2>Sources</h2><ul class='source-list'>{sources_block}</ul></section>"
+        f"<section class='panel'><h2>Files</h2><ul class='file-list'>{files_block}</ul></section>"
+        f"{runs_html}"
+        f"<section class='panel'><h2>Versions</h2><ul class='version-list'>{versions}</ul></section>"
+        "</aside></div>"
+    )
+    return 200, _page(manifest.get("title", "Artifact"), body, active="gallery")
+
+
+def _render_audit(config: Config, query: dict[str, list[str]]) -> bytes:
+    actor = (query.get("actor") or [""])[0].strip() or None
+    action = (query.get("action") or [""])[0].strip() or None
+    status = (query.get("status") or [""])[0].strip() or None
+    records = read_audit(config.root, actor=actor, action=action, status=status)
+    records.reverse()
+    rows = []
+    for r in records[:500]:
+        rows.append(
+            "<tr>"
+            f"<td>{_esc(r.get('timestamp',''))}</td><td>{_esc(r.get('actor',''))}</td>"
+            f"<td>{_esc(r.get('action',''))}</td><td>{_esc(', '.join(r.get('target_ids') or []))}</td>"
+            f"<td><span class='badge'>{_esc(r.get('status',''))}</span></td><td>{_esc(r.get('error') or '')}</td>"
+            "</tr>"
+        )
+    toolbar = (
+        "<section class='page-head'><h1>Audit log</h1>"
+        "<form class='toolbar' method='get' action='/audit'>"
+        f"<input name='actor' value='{_esc(actor or '')}' placeholder='Actor' aria-label='Filter by actor'>"
+        f"<input name='action' value='{_esc(action or '')}' placeholder='Action' aria-label='Filter by action'>"
+        f"<input name='status' value='{_esc(status or '')}' placeholder='Status' aria-label='Filter by status'>"
+        "<button type='submit'>Filter</button></form></section>"
+    )
+    table = (
+        "<table class='audit-table'><thead><tr><th>Time</th><th>Actor</th><th>Action</th>"
+        "<th>Targets</th><th>Status</th><th>Error</th></tr></thead><tbody>"
+        + ("".join(rows) or "<tr><td colspan='6' class='muted'>No audit records.</td></tr>")
+        + "</tbody></table>"
+    )
+    return _page("Audit", toolbar + table, active="audit")
+
+
+def make_handler(config: Config, token: str):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "jjjardev-stack/0.1"
+
+        def log_message(self, fmt: str, *args: object) -> None:  # never log tokens
+            return
+
+        def _authed(self, qs: dict[str, list[str]]) -> tuple[bool, bool]:
+            qtok = (qs.get("token") or [None])[0]
+            cookie_hdr = self.headers.get("Cookie") or ""
+            cookie_val = ""
+            for part in cookie_hdr.split(";"):
+                part = part.strip()
+                if part.startswith(COOKIE_NAME + "="):
+                    cookie_val = part[len(COOKIE_NAME) + 1:]
+            if qtok is not None and hmac.compare_digest(qtok, token):
+                return True, True
+            if cookie_val and hmac.compare_digest(cookie_val, token):
+                return True, False
+            return False, False
+
+        def _send(self, status: int, body: bytes, ctype: str = "text/html; charset=utf-8", extra: dict[str, str] | None = None) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def _unauth(self) -> None:
+            self._send(401, b"Unauthorized\n", "text/plain; charset=utf-8")
+
+        def _redirect(self, location: str, extra: dict[str, str] | None = None) -> None:
+            self.send_response(302)
+            self.send_header("Location", location)
+            self.send_header("Content-Length", "0")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            parsed = urlsplit(self.path)
+            qs = parse_qs(parsed.query, keep_blank_values=True)
+            authed, via_query = self._authed(qs)
+            if not authed:
+                self._unauth()
+                return
+            cookie = f"{COOKIE_NAME}={token}; HttpOnly; SameSite=Strict; Path=/"
+            extra_cookie = {"Set-Cookie": cookie}
+            path = parsed.path
+            if via_query:
+                rest = [(k, v) for k, vs in qs.items() if k != "token" for v in vs]
+                target = path + ("?" + urlencode(rest) if rest else "")
+                self._redirect(target, extra_cookie)
+                return
+            if path in ("/", ""):
+                self._send(200, _render_gallery(config, qs), extra=extra_cookie if via_query else None)
+                return
+            if path == "/audit":
+                self._send(200, _render_audit(config, qs))
+                return
+            if path.startswith("/static/"):
+                rel = _safe_rel(unquote(path[len("/static/"):]))
+                if rel is None:
+                    self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                    return
+                target = (_STATIC_DIR / rel).resolve()
+                try:
+                    target.relative_to(_STATIC_DIR.resolve())
+                except ValueError:
+                    self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                    return
+                if not target.is_file():
+                    self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                    return
+                ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                if ctype.startswith("text/") or ctype in {"application/javascript", "application/json"}:
+                    ctype += "; charset=utf-8"
+                self._send(200, target.read_bytes(), ctype)
+                return
+            parts = [p for p in path.split("/") if p]
+            if len(parts) >= 2 and parts[0] == "artifacts":
+                aid = parts[1]
+                if len(parts) == 2:
+                    status, body = _render_detail(config, aid, qs)
+                    self._send(status, body)
+                    return
+                if len(parts) >= 5 and parts[2] in {"file", "preview"}:
+                    mode, ver_s, rel_raw = parts[2], parts[3], "/".join(parts[4:])
+                    try:
+                        vnum = int(ver_s)
+                    except ValueError:
+                        self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                        return
+                    resolved = _artifact_file(config, aid, vnum, unquote(rel_raw))
+                    if resolved is None:
+                        self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                        return
+                    target, meta, _ver = resolved
+                    data = target.read_bytes()
+                    ctype = meta.get("media_type") or mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                    if mode == "file":
+                        headers = {"Content-Disposition": f"attachment; filename=\"{target.name}\""}
+                        if ctype in {"text/html", "image/svg+xml", "application/xhtml+xml"}:
+                            headers["Content-Security-Policy"] = "sandbox"
+                        self._send(200, data, ctype, headers)
+                    else:
+                        if ctype not in {"text/html", "image/svg+xml", "application/xhtml+xml"}:
+                            self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+                            return
+                        headers = {
+                            "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:",
+                            "X-Content-Type-Options": "nosniff",
+                        }
+                        self._send(200, data, ctype, headers)
+                    return
+            self._send(404, b"Not found\n", "text/plain; charset=utf-8")
+
+        def do_POST(self) -> None:
+            self._send(405, b"Method not allowed\n", "text/plain; charset=utf-8")
+
+    return Handler
 
 
 def serve(config: Config, *, host: str | None = None, port: int | None = None, json_startup: bool = False) -> int:
-    raise NotImplementedError
+    token, _source = resolve_token(config)
+    bind_host = host or str(config.get("web", "host", "127.0.0.1"))
+    explicit_port = port is not None
+    base_port = int(port if port is not None else config.get("web", "port", 8770))
+    handler = make_handler(config, token)
+    server = None
+    chosen_port = base_port
+    attempts = 1 if explicit_port else 100
+    last_exc: OSError | None = None
+    for offset in range(attempts):
+        candidate = base_port + offset
+        if candidate > 65535:
+            break
+        try:
+            server = ThreadingHTTPServer((bind_host, candidate), handler)
+            chosen_port = candidate
+            break
+        except OSError as exc:
+            last_exc = exc
+            if explicit_port:
+                break
+    if server is None:
+        raise UsageError(f"cannot bind {bind_host}:{base_port}: {last_exc}")
+    url = f"http://{bind_host}:{chosen_port}/?token={token}"
+    startup = {"url": url, "host": bind_host, "port": chosen_port}
+    if json_startup:
+        import sys
+
+        sys.stdout.write(json.dumps(startup) + "\n")
+        sys.stdout.flush()
+    else:
+        import sys
+
+        sys.stderr.write(f"jjjardev-stack viewer: {url}\n")
+        sys.stderr.write("token is in the startup URL only; Ctrl-C stops\n")
+        sys.stderr.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
