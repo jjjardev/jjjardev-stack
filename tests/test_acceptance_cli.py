@@ -298,6 +298,17 @@ def test_claim_research_audit_pipeline(tmp_path: Path, monkeypatch: pytest.Monke
     ws = init_ws(tmp_path)
     raw_id, report = seed_raw(ws, monkeypatch)
     assert (ws / "state" / "reports" / f"{report['report_id']}.json").is_file()
+    raw_shown = jjson(ws, "memory", "show", raw_id)
+    for field in (
+        "content_hash",
+        "size_bytes",
+        "chunk_manifest",
+        "fetched_at",
+        "extractor",
+        "http_status",
+        "source_url",
+    ):
+        assert field in raw_shown
     quote = "Water boils at 100 degrees Celsius."
     url = "https://example.com/water"
     ok = jjson(ws, "verify", "--raw", raw_id, "--url", url, "--quote", quote)

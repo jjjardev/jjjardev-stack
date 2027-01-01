@@ -148,12 +148,63 @@ def _artifact_file(
     return target, files[safe], ver
 
 
+def _safe_markdown_href(raw: str) -> str | None:
+    candidate = raw.strip()
+    if not candidate:
+        return None
+    try:
+        parts = urlsplit(candidate)
+    except ValueError:
+        return None
+    if parts.scheme.lower() in {"http", "https", "mailto"}:
+        return candidate
+    if not parts.scheme and candidate.startswith("#"):
+        return candidate
+    return None
+
+
+_INLINE_MD_RE = re.compile(r"`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*")
+
+
+def _render_markdown_inline(text: str) -> str:
+    out: list[str] = []
+    pos = 0
+    for match in _INLINE_MD_RE.finditer(text):
+        out.append(_esc(text[pos : match.start()]))
+        if match.group(1) is not None:
+            out.append(f"<code>{_esc(match.group(1))}</code>")
+        elif match.group(2) is not None:
+            label = _render_markdown_inline(match.group(2))
+            href = _safe_markdown_href(match.group(3))
+            if href is None:
+                out.append(label)
+            else:
+                out.append(
+                    f"<a href='{_esc(href)}' rel='noreferrer noopener'>{label}</a>"
+                )
+        else:
+            out.append(f"<strong>{_esc(match.group(4))}</strong>")
+        pos = match.end()
+    out.append(_esc(text[pos:]))
+    return "".join(out)
+
+
 def _render_markdown(text: str) -> str:
     lines = text.splitlines()
     out: list[str] = []
     in_code = False
+    list_tag: str | None = None
+
+    def close_list() -> None:
+        nonlocal list_tag
+        if list_tag:
+            out.append(f"</{list_tag}>")
+            list_tag = None
+
     for line in lines:
-        if line.strip().startswith("```"):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            close_list()
             if in_code:
                 out.append("</code></pre>")
                 in_code = False
@@ -164,23 +215,39 @@ def _render_markdown(text: str) -> str:
         if in_code:
             out.append(_esc(line) + "\n")
             continue
-        stripped = line.strip()
+        if not stripped:
+            close_list()
+            out.append("<p></p>")
+            continue
         if stripped.startswith("#"):
+            close_list()
             level = min(6, len(stripped) - len(stripped.lstrip("#")))
             heading_level = min(6, level + 1)
             out.append(
-                f"<h{heading_level}>{_esc(stripped[level:].strip())}</h{heading_level}>"
+                f"<h{heading_level}>{_render_markdown_inline(stripped[level:].strip())}</h{heading_level}>"
             )
-        elif not stripped:
-            out.append("<p></p>")
+        elif stripped.startswith(("- ", "* ", "+ ")):
+            if list_tag != "ul":
+                close_list()
+                out.append("<ul>")
+                list_tag = "ul"
+            out.append(f"<li>{_render_markdown_inline(stripped[2:].strip())}</li>")
+        elif re.match(r"^\d+[.)]\s+", stripped):
+            if list_tag != "ol":
+                close_list()
+                out.append("<ol>")
+                list_tag = "ol"
+            content = re.sub(r"^\d+[.)]\s+", "", stripped)
+            out.append(f"<li>{_render_markdown_inline(content)}</li>")
+        elif stripped.startswith("> "):
+            close_list()
+            out.append(
+                f"<blockquote><p>{_render_markdown_inline(stripped[2:])}</p></blockquote>"
+            )
         else:
-            esc = _esc(line)
-            esc = (
-                esc.replace("**", "<strong>", 1).replace("**", "</strong>", 1)
-                if esc.count("**") >= 2
-                else esc
-            )
-            out.append(f"<p>{esc}</p>")
+            close_list()
+            out.append(f"<p>{_render_markdown_inline(line)}</p>")
+    close_list()
     if in_code:
         out.append("</code></pre>")
     return "\n".join(out)
@@ -249,7 +316,7 @@ def _page(title: str, body: str, *, active: str = "gallery") -> bytes:
         f"<title>{_esc(title)} — jjjardev-stack</title>"
         "<link rel='stylesheet' href='/static/style.css'>"
         "<script defer src='/static/app.js'></script></head><body>"
-        f"{header}<main id='main' class='container'>{body}</main>"
+        f"{header}<main id='main' class='container' tabindex='-1'>{body}</main>"
         "<footer class='site-footer'><div class='container'>jjjardev-stack local viewer · read-only</div></footer>"
         "</body></html>"
     )
@@ -758,23 +825,25 @@ def make_handler(config: Config, token: str):
                     return
             self._send(404, b"Not found\n", "text/plain; charset=utf-8")
 
-        def do_POST(self) -> None:
+        def _method_not_allowed(self) -> None:
             parsed = urlsplit(self.path)
             qs = parse_qs(parsed.query, keep_blank_values=True)
             authed, _ = self._authed(qs)
             if not authed:
                 self._unauth()
                 return
-            self._send(405, b"Method not allowed\n", "text/plain; charset=utf-8")
+            self._send(
+                405,
+                b"Method not allowed\n",
+                "text/plain; charset=utf-8",
+                {"Allow": "GET"},
+            )
 
-        def do_HEAD(self) -> None:
-            parsed = urlsplit(self.path)
-            qs = parse_qs(parsed.query, keep_blank_values=True)
-            authed, _ = self._authed(qs)
-            if not authed:
-                self._unauth()
-                return
-            self._send(405, b"Method not allowed\n", "text/plain; charset=utf-8")
+        do_POST = _method_not_allowed
+        do_PUT = _method_not_allowed
+        do_DELETE = _method_not_allowed
+        do_PATCH = _method_not_allowed
+        do_HEAD = _method_not_allowed
 
     return Handler
 

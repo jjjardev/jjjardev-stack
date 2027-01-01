@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import tarfile
 import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -78,6 +79,17 @@ def test_help_lists_global_flags_and_memory_add_options():
         check=False,
     ).stdout
     assert "--task-id" in memory_help and "--pinned" in memory_help
+    main_help = subprocess.run(
+        [sys.executable, "-m", "jjjardev_stack", "--help"],
+        capture_output=True,
+        text=True,
+        env=ENV,
+        cwd=ROOT,
+        timeout=30,
+        check=False,
+    ).stdout
+    assert "hybrid memory search" in main_help
+    assert "start the local read-only viewer" in main_help
 
 
 def test_human_links_and_memory_cards_show_documented_fields(tmp_path: Path):
@@ -225,6 +237,44 @@ def test_candidates_file_accepts_plain_text_urls_and_comments(tmp_path: Path):
     empty.write_text("# only comments\n\n", encoding="utf-8")
     with pytest.raises(UsageError):
         research._load_candidates_file(str(empty))
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not valid json", encoding="utf-8")
+    with pytest.raises(UsageError, match="not valid JSON"):
+        research._load_candidates_file(str(broken))
+
+
+def test_provider_chain_records_zero_result_provider_warnings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from jjjardev_stack.vaults import VaultStore
+
+    cfg = load_config(tmp_path)
+    store = VaultStore(cfg)
+    try:
+        monkeypatch.setattr(research, "get_plugin", lambda kind, name: None)
+        monkeypatch.setattr(research, "_search_duckduckgo", lambda st, query, limit: [])
+        monkeypatch.setattr(
+            research,
+            "_search_bing",
+            lambda st, query, limit: [{"url": "https://example.com/a", "title": "A"}],
+        )
+        warnings: list[str] = []
+        found, attempted, diagnostics = research._provider_chain(
+            store, "query", 5, warnings
+        )
+        assert found and found[0]["provider"] == "bing"
+        assert attempted == ["duckduckgo", "bing"]
+        assert any("duckduckgo" in w and "no candidates" in w for w in warnings)
+        assert any("duckduckgo" in d for d in diagnostics)
+    finally:
+        store.close()
+
+
+def test_negative_log_tail_is_usage_error(tmp_path: Path):
+    ws = tmp_path / "ws"
+    jjson(ws, "init")
+    result = jds(ws, "log", "--tail", "-1", "--json", expect=2)
+    assert json.loads(result.stdout)["exit_code"] == 2
 
 
 def test_bing_redirect_urls_are_decoded_to_destination():
@@ -310,6 +360,8 @@ def test_experiment_inputs_are_copied_and_documented_files_command_runs(
     assert opened["content"] == "hello input\n"
     human_run = jds(ws, "artifact", "run", created["id"]).stdout  # type: ignore[index]
     assert "status: ok" in human_run and "output_checksums:" in human_run
+    human_show = jds(ws, "artifact", "show", created["id"]).stdout  # type: ignore[index]
+    assert "files (2):" in human_show
 
     detail_status, _headers, body = experiment_server_request(
         ws,
@@ -344,3 +396,76 @@ def test_experiment_inputs_are_copied_and_documented_files_command_runs(
         expect=2,
     )
     assert "input" in json.loads(result.stdout)["error"].lower()
+
+
+def test_export_errors_are_clean_and_restore_accepts_directory_entries(
+    tmp_path: Path,
+):
+    ws = tmp_path / "ws"
+    jjson(ws, "init")
+    out_dir = tmp_path / "outdir"
+    out_dir.mkdir()
+    result = jds(ws, "export", "--out", str(out_dir), "--json", expect=2)
+    payload = json.loads(result.stdout)
+    assert payload["exit_code"] == 2
+    assert "directory" in payload["error"].lower()
+    assert "Traceback" not in result.stderr
+
+    archive = tmp_path / "export.tar.gz"
+    exported = jjson(ws, "export", "--out", str(archive))
+    repacked = tmp_path / "repacked.tar.gz"
+    with tarfile.open(archive, "r:gz") as src, tarfile.open(repacked, "w:gz") as dst:
+        for member in src.getmembers():
+            data = src.extractfile(member) if member.isfile() else None
+            dst.addfile(member, data)
+        directory = tarfile.TarInfo("memory/")
+        directory.type = tarfile.DIRTYPE
+        dst.addfile(directory)
+    restored = tmp_path / "restored"
+    outcome = jjson(restored, "restore", str(repacked))
+    assert outcome["restored_files"] == exported["files"]
+    assert jjson(restored, "check")["ok"] is True
+
+
+def test_body_and_body_file_are_mutually_exclusive(tmp_path: Path):
+    ws = tmp_path / "ws"
+    jjson(ws, "init")
+    body_file = tmp_path / "body.txt"
+    body_file.write_text("from file", encoding="utf-8")
+    result = jds(
+        ws,
+        "memory",
+        "add",
+        "short_term",
+        "--headline",
+        "Body conflict",
+        "--abstract",
+        "Both body flags supplied.",
+        "--body",
+        "inline",
+        "--body-file",
+        str(body_file),
+        "--json",
+        expect=2,
+    )
+    assert json.loads(result.stdout)["exit_code"] == 2
+
+
+def test_markdown_renderer_handles_lists_links_code_and_escaping():
+    source = (
+        "# Heading\n\n"
+        "- one\n"
+        "- two\n\n"
+        "1. first\n"
+        "2. second\n\n"
+        "[Example](https://example.com) and `inline` and **bold**\n\n"
+        "[bad](javascript:alert(1))\n"
+        "<script>alert(1)</script>\n"
+    )
+    rendered = webapp._render_markdown(source)
+    assert "<ul>" in rendered and "<li>one</li>" in rendered
+    assert "<ol>" in rendered and "<li>first</li>" in rendered
+    assert "<a href='https://example.com'" in rendered
+    assert "<code>inline</code>" in rendered and "<strong>bold</strong>" in rendered
+    assert "javascript:alert" not in rendered or "<a" not in rendered
+    assert "<script>" not in rendered and "&lt;script&gt;" in rendered

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import shutil
 import sqlite3
 import tarfile
@@ -86,30 +87,66 @@ def export_workspace(config: Config, out_path: str | Path) -> dict:
     root = Path(config.root)
     _checkpoint(root)
     out = Path(out_path).expanduser().resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    files = _collect_files(root)
+    try:
+        if out.exists() and out.is_dir():
+            raise UsageError(f"export output is a directory: {out}")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        files = _collect_files(root)
+    except UsageError:
+        raise
+    except OSError as exc:
+        raise UsageError(f"cannot prepare export archive {out}: {exc}") from exc
     manifest = {"schema_version": 1, "files": {}}
-    with tarfile.open(out, "w:gz") as tf:
-        for path in files:
-            rel = path.relative_to(root).as_posix()
-            data = path.read_bytes()
-            manifest["files"][rel] = {"sha256": _sha256_bytes(data), "bytes": len(data)}
-            info = tarfile.TarInfo(rel)
-            info.size = len(data)
-            info.mtime = int(path.stat().st_mtime)
-            tf.addfile(info, io.BytesIO(data))
-        raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode(
-            "utf-8"
+    tmp_path: Path | None = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=".jds-export-", suffix=".tar.gz", dir=str(out.parent)
         )
-        info = tarfile.TarInfo("manifest.json")
-        info.size = len(raw)
-        tf.addfile(info, io.BytesIO(raw))
-    return {
-        "out": str(out),
-        "files": len(files),
-        "bytes": out.stat().st_size,
-        "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
-    }
+        os.close(fd)
+        tmp_path = Path(tmp_name)
+        with tarfile.open(tmp_path, "w:gz") as tf:
+            for path in files:
+                rel = path.relative_to(root).as_posix()
+                data = path.read_bytes()
+                manifest["files"][rel] = {
+                    "sha256": _sha256_bytes(data),
+                    "bytes": len(data),
+                }
+                info = tarfile.TarInfo(rel)
+                info.size = len(data)
+                info.mtime = int(path.stat().st_mtime)
+                tf.addfile(info, io.BytesIO(data))
+            raw = json.dumps(
+                manifest, ensure_ascii=False, sort_keys=True, indent=2
+            ).encode("utf-8")
+            info = tarfile.TarInfo("manifest.json")
+            info.size = len(raw)
+            tf.addfile(info, io.BytesIO(raw))
+        os.replace(tmp_path, out)
+        tmp_path = None
+    except OSError as exc:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise UsageError(f"cannot write export archive {out}: {exc}") from exc
+    except Exception:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise
+    try:
+        return {
+            "out": str(out),
+            "files": len(files),
+            "bytes": out.stat().st_size,
+            "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+        }
+    except OSError as exc:
+        raise UsageError(f"cannot read export archive {out}: {exc}") from exc
 
 
 def _is_populated(root: Path) -> bool:
@@ -164,7 +201,11 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
             with tarfile.open(archive, "r:gz") as tf:
                 members = tf.getmembers()
                 for member in members:
-                    if not _safe_member(member.name) or not member.isfile():
+                    if not _safe_member(member.name):
+                        raise DomainError(f"unsafe archive member: {member.name}")
+                    if member.isdir():
+                        continue
+                    if not member.isfile():
                         raise DomainError(
                             f"unsafe or non-file archive member: {member.name}"
                         )

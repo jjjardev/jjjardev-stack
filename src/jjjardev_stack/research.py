@@ -631,6 +631,7 @@ def _provider_chain(
         if normalized:
             return normalized, attempted, diagnostics
         diagnostics.append(f"{name}: no candidates")
+        warnings.append(f"search provider {name}: no candidates")
     if not diagnostics:
         diagnostics.append("no search providers configured")
     return [], attempted, diagnostics
@@ -671,6 +672,11 @@ def _load_candidates_file(path: str) -> list[dict[str, str]]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as json_exc:
+        # Broken JSON should report a JSON error, not a confusing URL-per-line error.
+        if text.lstrip().startswith(("{", "[")):
+            raise UsageError(
+                f"candidates file {path} is not valid JSON: {json_exc}"
+            ) from json_exc
         # Plain-text candidates file: one URL per line, blank lines and # comments ignored.
         plain: list[dict[str, str]] = []
         for lineno, raw_line in enumerate(text.splitlines(), start=1):

@@ -98,12 +98,15 @@ def _build_parser() -> _Parser:
 
     m = sub.add_parser("memory", help="memory operations")
     msub = m.add_subparsers(dest="memory_command", required=True, parser_class=_Parser)
-    madd = msub.add_parser("add")
+    madd = msub.add_parser(
+        "add", help="create short-term, long-term, or temporary memory"
+    )
     madd.add_argument("type", choices=["short_term", "long_term", "temporary"])
     madd.add_argument("--headline", required=True)
     madd.add_argument("--abstract", required=True)
-    madd.add_argument("--body", default=None)
-    madd.add_argument("--body-file", default=None)
+    body_group = madd.add_mutually_exclusive_group()
+    body_group.add_argument("--body", default=None)
+    body_group.add_argument("--body-file", default=None)
     madd.add_argument("--tag", action="append", default=[])
     madd.add_argument("--project", default=None)
     madd.add_argument("--importance", type=float, default=None)
@@ -112,10 +115,10 @@ def _build_parser() -> _Parser:
     madd.add_argument("--task-id", default=None)
     madd.add_argument("--pinned", action="store_true")
     madd.add_argument("--from-claim", action="append", default=[])
-    mshow = msub.add_parser("show")
+    mshow = msub.add_parser("show", help="show one memory card")
     mshow.add_argument("id")
     mshow.add_argument("--body", action="store_true")
-    mlist = msub.add_parser("list")
+    mlist = msub.add_parser("list", help="list memory cards")
     mlist.add_argument(
         "--type",
         dest="type",
@@ -124,7 +127,7 @@ def _build_parser() -> _Parser:
     )
     mlist.add_argument("--tag", default=None)
     mlist.add_argument("--project", default=None)
-    mupd = msub.add_parser("update")
+    mupd = msub.add_parser("update", help="update short-term or temporary memory")
     mupd.add_argument("id")
     mupd.add_argument("--headline", default=None)
     mupd.add_argument("--abstract", default=None)
@@ -132,7 +135,7 @@ def _build_parser() -> _Parser:
     mupd.add_argument("--importance", type=float, default=None)
     mupd.add_argument("--confidence", type=float, default=None)
     mupd.add_argument("--pinned", action="store_true", default=None)
-    msup = msub.add_parser("supersede")
+    msup = msub.add_parser("supersede", help="supersede a long-term memory")
     msup.add_argument("old_id")
     msup.add_argument("--headline", required=True)
     msup.add_argument("--abstract", required=True)
@@ -142,11 +145,11 @@ def _build_parser() -> _Parser:
     msup.add_argument("--project", default=None)
     msup.add_argument("--importance", type=float, default=None)
     msup.add_argument("--confidence", type=float, default=None)
-    mdel = msub.add_parser("delete")
+    mdel = msub.add_parser("delete", help="delete a memory with --yes")
     mdel.add_argument("id")
     mdel.add_argument("--yes", action="store_true")
 
-    se = sub.add_parser("search")
+    se = sub.add_parser("search", help="hybrid memory search")
     se.add_argument("query")
     se.add_argument("--type", dest="vault_type", default=None)
     se.add_argument("--tag", action="append", default=[])
@@ -155,33 +158,35 @@ def _build_parser() -> _Parser:
     se.add_argument("--seed", action="append", default=[])
     se.add_argument("--graph", choices=["on", "off"], default="on")
 
-    lk = sub.add_parser("link")
+    lk = sub.add_parser("link", help="create a typed memory edge")
     lk.add_argument("src")
     lk.add_argument("relation")
     lk.add_argument("dst")
     lk.add_argument("--weight", type=float, default=1.0)
     lk.add_argument("--evidence", default=None)
-    ul = sub.add_parser("unlink")
+    ul = sub.add_parser("unlink", help="deactivate an active edge")
     ul.add_argument("edge_id")
-    ls = sub.add_parser("links")
+    ls = sub.add_parser("links", help="list active edges for a memory")
     ls.add_argument("id")
 
-    con = sub.add_parser("consolidate")
+    con = sub.add_parser("consolidate", help="promote or archive short-term memory")
     con.add_argument("--dry-run", action="store_true")
     sub.add_parser("cleanup", help="delete expired temporary memories")
 
-    ing = sub.add_parser("ingest")
+    ing = sub.add_parser("ingest", help="fetch URLs and store raw snapshots")
     ing.add_argument("urls", nargs="+")
-    disc = sub.add_parser("discover")
+    disc = sub.add_parser("discover", help="discover candidate URLs via providers")
     disc.add_argument("query")
     disc.add_argument("--limit", type=int, default=5)
-    rq = sub.add_parser("research")
+    rq = sub.add_parser("research", help="research candidates and store raw snapshots")
     rq.add_argument("query")
     rq.add_argument("--urls", nargs="+", default=None)
     rq.add_argument("--candidates", default=None)
     rq.add_argument("--limit", type=int, default=None)
 
-    ver = sub.add_parser("verify")
+    ver = sub.add_parser(
+        "verify", help="verify a quote against a raw snapshot without writing"
+    )
     ver.add_argument("--raw", required=True)
     ver.add_argument("--url", required=True)
     ver.add_argument("--quote", required=True)
@@ -190,13 +195,13 @@ def _build_parser() -> _Parser:
     csub = claim.add_subparsers(
         dest="claim_command", required=True, parser_class=_Parser
     )
-    cadd = csub.add_parser("add")
+    cadd = csub.add_parser("add", help="store a distilled claim")
     cadd.add_argument("--raw", required=True)
     cadd.add_argument("--url", required=True)
     cadd.add_argument("--quote", required=True)
     cadd.add_argument("--claim", required=True)
     cadd.add_argument("--section", default=None)
-    aud = sub.add_parser("audit")
+    aud = sub.add_parser("audit", help="recheck distilled claims (default: all)")
     grp = aud.add_mutually_exclusive_group()
     grp.add_argument("--all", action="store_true")
     grp.add_argument("--id", dest="claim_id", default=None)
@@ -205,21 +210,21 @@ def _build_parser() -> _Parser:
     hsub = ho.add_subparsers(
         dest="handoff_command", required=True, parser_class=_Parser
     )
-    hsub.add_parser("show")
-    hset = hsub.add_parser("set")
+    hsub.add_parser("show", help="show the handoff record")
+    hset = hsub.add_parser("set", help="write the handoff record")
     hset.add_argument("--task", required=True)
     hset.add_argument("--memory", action="append", default=[])
     hset.add_argument("--next-action", default=None)
     hset.add_argument("--gate", default=None)
-    hsub.add_parser("validate")
-    hr = sub.add_parser("resume")
+    hsub.add_parser("validate", help="validate the handoff and references")
+    hr = sub.add_parser("resume", help="print the handoff and memory cards")
     hr.add_argument("--open", dest="open_n", type=int, default=0)
 
     art = sub.add_parser("artifact", help="artifact operations")
     asub = art.add_subparsers(
         dest="artifact_command", required=True, parser_class=_Parser
     )
-    ac = asub.add_parser("create")
+    ac = asub.add_parser("create", help="create an artifact or append a version")
     ac.add_argument("--type", dest="artifact_type", required=True)
     ac.add_argument("--title", required=True)
     ac.add_argument("--file", action="append", default=[])
@@ -229,21 +234,21 @@ def _build_parser() -> _Parser:
     ac.add_argument("--entry-command", default=None)
     ac.add_argument("--input", action="append", default=[])
     ac.add_argument("--output", action="append", default=[])
-    al = asub.add_parser("list")
+    al = asub.add_parser("list", help="list artifact metadata")
     al.add_argument("--type", dest="artifact_type", default=None)
     al.add_argument("--query", default=None)
-    ash = asub.add_parser("show")
+    ash = asub.add_parser("show", help="show artifact manifest metadata")
     ash.add_argument("id")
     ash.add_argument("--version", type=int, default=None)
-    ao = asub.add_parser("open")
+    ao = asub.add_parser("open", help="write or return one artifact file")
     ao.add_argument("id")
     ao.add_argument("--file", required=True)
     ao.add_argument("--version", type=int, default=None)
-    ar = asub.add_parser("run")
+    ar = asub.add_parser("run", help="run an experiment version")
     ar.add_argument("id")
     ar.add_argument("--version", type=int, default=None)
 
-    sv = sub.add_parser("serve")
+    sv = sub.add_parser("serve", help="start the local read-only viewer")
     sv.add_argument("--host", default=None)
     sv.add_argument("--port", type=int, default=None)
     _add_global_help(p)
@@ -405,7 +410,7 @@ def _human_manifest(manifest: dict[str, Any]) -> str:
     lines.append(f"sources: {', '.join(sources) if sources else 'none'}")
     entries = ver.get("files") if isinstance(ver, dict) else None
     if isinstance(entries, list):
-        lines.append(f"files ({ver.get('version')}):")
+        lines.append(f"files ({len(entries)}):")
         for item in entries:
             if not isinstance(item, dict):
                 continue
@@ -464,11 +469,13 @@ def _human(data: Any) -> str:
     if isinstance(data, str):
         return data
     if isinstance(data, list):
-        if data and all(_is_card(item) for item in data):
+        if not data:
+            return "none"
+        if all(_is_card(item) for item in data):
             return "\n\n".join(_human_card(item) for item in data)
-        if data and all(_is_edge(item) for item in data):
+        if all(_is_edge(item) for item in data):
             return "\n\n".join(_human_edge(item) for item in data)
-        if data and all(_is_artifact_summary(item) for item in data):
+        if all(_is_artifact_summary(item) for item in data):
             return "\n".join(_human_artifact_summary(item) for item in data)
         return "\n".join(_human(item) for item in data)
     if isinstance(data, dict):
@@ -487,6 +494,8 @@ def _human(data: Any) -> str:
                 lines.append("handoff references:")
                 for entry in ho.get("memories") or []:
                     lines.append(f"- {entry.get('id')}: {entry.get('why')}")
+            if data.get("cards"):
+                lines.append("cards:")
             for card in data.get("cards") or []:
                 lines.append(_human_card(card, bullet=True))
             if data.get("opened"):
@@ -561,6 +570,8 @@ def _human(data: Any) -> str:
                 value = data[key]
                 if isinstance(value, bool):
                     value = str(value).lower()
+                elif isinstance(value, list):
+                    value = ", ".join(str(item) for item in value) or "none"
                 lines.append(f"{key}: {value}")
         if "defects" in data:
             lines.append("ok" if data.get("ok") else "defects:")
@@ -778,6 +789,8 @@ def _dispatch(
             _emit(result, as_json)
             return 0 if not defects else 1
         if cmd == "log":
+            if args.tail is not None and args.tail < 0:
+                raise UsageError("--tail must be a non-negative integer")
             records = read_audit(config.root, tail=args.tail)
             _emit({"records": records, "count": len(records)}, as_json)
             return 0
@@ -828,6 +841,11 @@ def _dispatch(
                         "http_status",
                         "media_type",
                         "extraction_status",
+                        "content_hash",
+                        "size_bytes",
+                        "chunk_manifest",
+                        "fetched_at",
+                        "extractor",
                     ):
                         if row.get(key) is not None:
                             result[key] = row[key]

@@ -10,9 +10,9 @@ Contract: `spec/spec.md` FROZEN revision 5 (SHA-256 `d1a8556fcaccbf74e914df0958d
 | Analyzer | `ruff check src tests` | PASS |
 | Format | `ruff format --check src tests` | PASS (41 files) |
 | Bytecode | `python3 -m compileall -q src tests` | PASS |
-| Tests | `python3 -m pytest -q` | PASS — 186 tests |
+| Tests | `python3 -m pytest -q` | PASS — 191 tests |
 
-Latest verified run: **186 tests passed** (fresh-user acceptance fixes added 6 regression tests; see sweep logs and `reports/final-report.md`).
+Latest verified run: **191 tests passed** (fresh-user acceptance fixes added 11 regression tests; see sweep logs and `reports/final-report.md`).
 
 ## Acceptance mapping
 
@@ -22,7 +22,7 @@ Latest verified run: **186 tests passed** (fresh-user acceptance fixes added 6 r
 ## Browser evidence
 
 - Webtap flow: `spec/flows/gallery_audit.json` on `http://127.0.0.1:8770` → **10/10 steps PASS**, evidence under `evidence/stage7/webtap/`.
-- Playwright browser receipt: `evidence/stage7/browser-receipt.json` → **23/23 checks PASS**, screenshots `01`–`10` (including dark/light themes, filtered empty state, experiment detail, 360px gallery/audit/detail/experiment).
+- Playwright browser receipt: `evidence/stage7/browser-receipt.json` → **24/24 checks PASS**, screenshots `01`–`10` (including dark/light themes, filtered empty state, experiment detail, skip-link focus transfer, 360px gallery/audit/detail/experiment).
   - Header/footer aligned with main container; single-row header under 90px
   - Skip link present; `aria-current="page"` on active nav only
   - AC-90 gallery authenticated load
@@ -65,6 +65,19 @@ A clean clone of `3f83a36` was installed into an isolated virtualenv and exercis
 - The experiment checksum line overflowed at 360px; `.run-list` children now wrap anywhere, and Playwright verifies the experiment detail page at 360px.
 - The preview route sent a duplicate `nosniff` header; the duplicate was removed.
 
+## Fresh-user acceptance round 2 (2027-01-01)
+
+A second clean clone (`34c18ca`) with an isolated virtualenv was retested by five fresh user-role subagents (core memory/CLI, research/verification, artifacts/experiments/viewer, handoff setup, fresh handoff resume). All core workflows passed; round 2 surfaced the following defects, fixed and covered by regression tests:
+
+- `jds export --out` on a directory or unwritable path raised a traceback; export now writes via a temp archive and reports a clean usage error (exit 2) without a traceback.
+- `handoff show` semantics match the frozen spec's validate-on-read rule; docs now state that stale references exit 1 and schema violations exit 2.
+- `--body` and `--body-file` are mutually exclusive (exit 2).
+- `restore` accepts repacked archives containing directory entries while still rejecting symlinks/non-data members; restored-workspace docs note added.
+- `memory show` exposes all raw provenance fields (`content_hash`, `size_bytes`, `chunk_manifest`, `fetched_at`, `extractor`); empty human lists print `none`; cleanup lists format cleanly.
+- Research reports record zero-result provider warnings, malformed JSON files get a JSON error rather than a URL-line error, and `--limit`/dedupe scope is documented.
+- `jds log --tail` rejects negative values with exit 2; all subcommands have help descriptions; `--audit` default-to-all and bidirectional `links` are documented.
+- `artifact show` human `files (N)` uses the file count; Markdown previews render lists, links, inline code, blockquotes, and bold safely; PUT/DELETE/PATCH return 405 consistently; the skip link moves focus to `<main>` (verified by Playwright).
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -72,4 +85,5 @@ A clean clone of `3f83a36` was installed into an isolated virtualenv and exercis
 3. Atomic multi-database crash-intent staging from spec 5.2 is deferred (S2-05 / C1-3): writes run in one SQLite transaction over attached vaults in WAL mode; a host crash mid-commit could split a multi-vault write. `jds check` reports resulting inconsistency. Single-user local risk only.
 4. Plugin interfaces for fetcher/parser/embedder/renderer are declared and discovery is warning-isolated, but only search and solver are wired end-to-end (S2-06 / C2-09); other plugin groups remain open for a follow-up increment.
 5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
-6. Stage 9 public release/push is intentionally not done (Oracle: “do not push it yet”). Release CI, tag, and remote evidence attachment are pending explicit Oracle instruction.
+6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
+7. Stage 9 public release/push is intentionally not done (Oracle: “do not push it yet”). Release CI, tag, and remote evidence attachment are pending explicit Oracle instruction.

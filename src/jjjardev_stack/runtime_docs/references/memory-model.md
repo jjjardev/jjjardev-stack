@@ -52,7 +52,7 @@ A memory card is the only search and list output by default. It contains exactly
 
 `id`, `type`, `headline`, `abstract`, `tags`, `project`, `importance`, `confidence`, `verification`, `status`, `updated_at`, `expires_at` when set, and `link_count`.
 
-A card never contains `body` or `source_urls`. The full body is returned only on an explicit request: `jds memory show ID --body`, `jds resume --open N`, or `jds artifact open`. Cards present headline first, then abstract, then compact metadata.
+A list or search card never contains `body` or `source_urls`. `jds memory show ID` returns the card plus type-specific metadata for that single record (for example raw provenance fields or claim quote fields); the full body is returned only on an explicit request: `jds memory show ID --body`, `jds resume --open N`, or `jds artifact open`. Cards present headline first, then abstract, then compact metadata.
 
 ## Vault-specific policies
 
@@ -138,7 +138,7 @@ Rules:
 - Edges are typed, weighted from 0.0 to 1.0, versioned, and allowed across vaults.
 - For a given `(src_id, relation, dst_id)`, the active edge is the highest version. Earlier versions remain stored with `active = 0` and may reference deleted memories.
 - Both endpoints must exist when an edge is written. `jds link` exits 1 when either endpoint is missing.
-- `jds links ID` returns active edge records with relation, weight, version, and endpoint IDs.
+- `jds links ID` returns active edge records with relation, weight, version, and endpoint IDs in both directions; `link_count` counts all active incident edges.
 - `jds unlink EDGE_ID` sets `active=0` on the current active edge, exits 1 for an unknown or inactive ID, excludes deactivated edges from `jds links` and `link_count`, and appends an audit record. Relinking the same tuple creates the next version.
 - Endpoint existence is enforced for active edges only. `jds check` validates active edge endpoints and exempts inactive history.
 

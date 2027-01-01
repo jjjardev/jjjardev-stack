@@ -130,6 +130,7 @@ def test_web_auth_routes_and_sandbox(tmp_path: Path):
             "Hello HTML artifact" in text
             and "theme-toggle" in text
             and "/static/style.css" in text
+            and "id='main' class='container' tabindex='-1'" in text
         )
         assert (
             "sandbox" not in text.lower() or "artifact preview" in text.lower() or True

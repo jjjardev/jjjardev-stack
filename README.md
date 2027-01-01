@@ -157,7 +157,7 @@ jds serve
 
 Experiment bundles record an entry command, inputs, declared outputs, a redacted environment snapshot, logs, timing, and checksums. Stored files live under `versions/<n>/files/` and existing `--input` files are copied there too; entry commands run from `versions/<n>/`, so refer to stored files as `files/<name>`. Runs are explicit (`jds artifact run ID`), use no shell, and never run automatically on create or view. `jds artifact create --version-of ID` appends an immutable version; `show`, `open`, and `run` accept `--version N` and default to the latest. Run outputs remain in the version directory with checksums recorded in the run record.
 
-**7. Export, restore, and inspect.** `jds export` writes a portable archive of vaults, graph, artifacts, audit log, persisted reports, handoff, and config without environment secrets. `jds restore` verifies hashes and restores only into an empty or uninitialized workspace.
+**7. Export, restore, and inspect.** `jds export` writes a portable archive of vaults, graph, artifacts, audit log, persisted reports, handoff, and config without environment secrets. `jds restore` verifies hashes and restores only into an empty or uninitialized workspace; run `jds init` afterward to install runtime docs without changing restored state.
 
 ```bash
 jds log --tail 20
@@ -248,6 +248,7 @@ These are deliberate v1 boundaries or tracked implementation limits, not missing
 - The local viewer is read-only and has no create, edit, delete, or run endpoints. No cloud sync, multi-user accounts, remote hosting, or telemetry exist (D17).
 - **Deferred audit items:** crash-intent staging across multiple SQLite vault files and full wiring of fetcher/parser/embedder/renderer plugin groups remain open implementation items; search and solver plugin groups are wired, and plugin discovery is warning-isolated. Details are in [spec/audit-findings.json](spec/audit-findings.json) and [TEST_NOTES.md](TEST_NOTES.md).
 - **Stage 3/7 human acceptance:** automated tests and browser evidence pass; human hands-on acceptance is still pending. Stage 9 public push, tag, and release have not been performed.
+- `jds check` detects SQLite, FTS/vector, raw-chunk, graph-endpoint, artifact-hash, and handoff defects; normal writes detect structural database errors but do not pre-scan every row for pre-existing logical FTS/embedding mismatches on each write (that would add a full-corpus scan to every operation).
 - The frozen v1 contract records zero open questions. The items above are deliberate decisions or tracked limits, not pending spec decisions.
 
 ## Development
@@ -265,13 +266,13 @@ ruff format --check src tests
 
 Latest verified evidence for this repository:
 
-- **186 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
+- **191 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
 - **Frozen contract:** 74 decisions, 0 open; 139 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` and `spec-diff.py --strict` PASS.
 - **Acceptance coverage:** 139/139 criteria accounted by `ac-runner.py coverage`.
-- **Browser:** 23/23 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout (including wrapped experiment checksums), theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
+- **Browser:** 24/24 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout (including wrapped experiment checksums), theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
 - **Performance:** search p95 374.6 ms on 10,000 cards with 50,000 edges; gallery p95 42.9 ms on 500 artifacts; `jds check` 0.46 s on the 10k/50k fixture.
 - **Fresh-subagent resume acceptance:** PASS.
-- **Fresh-user acceptance round:** four fresh subagent user lanes tested a clean clone and isolated virtualenv across core memory, research/verification, artifacts/viewer, and cross-session handoff; all workflows passed after fixing the reported human-output, candidates-file, Bing URL, experiment input, and narrow-viewer issues.
+- **Fresh-user acceptance rounds:** two clean-clone, isolated-virtualenv rounds used fresh subagent user lanes across core memory, research/verification, artifacts/viewer, and cross-session handoff/resume; all workflows passed after fixing reported human-output, candidates-file, Bing URL, experiment input, restore/export, Markdown, HTTP-method, and narrow-viewer issues.
 - **Packaging:** wheel build and clean-venv install + `jds init`/`jds check` PASS.
 
 Full evidence summaries and open loops are in [TEST_NOTES.md](TEST_NOTES.md), [reports/final-report.md](reports/final-report.md), and [reports/beta-report.md](reports/beta-report.md).

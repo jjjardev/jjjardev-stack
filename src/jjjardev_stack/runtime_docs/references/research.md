@@ -20,9 +20,11 @@ Candidate order for `jds research` (3.5.1):
 2. Harness-supplied `--candidates FILE`.
 3. Configured search providers, default `["duckduckgo", "bing"]` (DuckDuckGo HTML first, then Bing).
 
+Explicit sources are combined in that order and deduplicated by URL before fetching; the first occurrence wins. `--limit N` caps the total candidate list after deduplication, including explicit `--urls` and candidate-file entries.
+
 Rules:
 
-- Search providers are pluggable. A failing provider is recorded and skipped, and the next provider is tried (3.5.2, D28).
+- Search providers are pluggable. A failing provider is recorded and skipped, and the next provider is tried (3.5.2, D28). Providers that return zero candidates are also recorded as warnings; no-candidate reports include provider diagnostics.
 - When no candidate can be discovered from any source, `jds research` exits 1 and still writes a report with provider errors (3.5.2, D30).
 - `jds research --candidates FILE` uses the candidate file before built-in search providers (AC-54). Accepted forms:
   - JSON array of URL strings or `{"url": "...", "title": "...", "provider": "..."}` objects.
@@ -145,7 +147,7 @@ The canonical state is the common `verification` field on the distilled record: 
 
 The normative rule (3.5.9): a passing claim is set to `verified`; a previously `verified` claim that fails is set to `failed`; any other failing claim is left or set to `unverified`.
 
-- `jds audit [--all | --id ID]` rechecks all or selected distilled claims, updates the canonical verification state, and appends an audit-log record. It exits 1 when any rechecked claim fails (3.5.10).
+- `jds audit [--all | --id ID]` rechecks all or selected distilled claims, updates the canonical verification state, and appends an audit-log record. With no flag it rechecks all claims. It exits 1 when any rechecked claim fails (3.5.10).
 - Deleting the raw snapshot of a verified claim makes the next `jds audit` exit 1 and set the claim to `failed` (AC-61, AC-122).
 - `jds verify --raw ID --url URL --quote TEXT` performs the same quote, URL, and raw-snapshot check as `claim add` without writing a memory or an audit record; exit 0 when the check passes and 1 when it fails (3.5.13).
 - Only `verified` claims can back a long-term research fact. `jds memory add long_term --from-claim` rejects missing, unverified, or failed claims with exit 1 and creates no long-term record (3.3.7).

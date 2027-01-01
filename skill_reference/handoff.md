@@ -54,7 +54,7 @@ jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TE
 
 ### `jds handoff show`
 
-Displays the current handoff record. Add `--json` for the machine-readable document.
+Displays the current handoff record after schema and reference validation; add `--json` for the machine-readable document. A stale reference exits 1 and a schema violation exits 2, matching the other handoff reads.
 
 ### `jds handoff validate`
 

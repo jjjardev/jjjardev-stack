@@ -418,6 +418,9 @@ def test_web_security_fixes(tmp_path: Path):
         st, h, _ = req("/?token=" + "abcdefghijklmnop%2Bq")
         assert st == 302 and h["location"] == "/"
         assert req("/", cookie, method="POST")[0] == 405
+        for method in ("PUT", "DELETE", "PATCH"):
+            assert req("/", cookie, method=method)[0] == 405
+            assert req("/", method=method)[0] == 401
         assert req("/", method="POST")[0] == 401
         assert req("/", method="HEAD")[0] == 401
         assert req("/?token=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9")[0] == 401
