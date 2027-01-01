@@ -171,7 +171,7 @@ def _read_file(store: VaultStore) -> dict[str, Any] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise DomainError(f"invalid HANDOFF.json: {exc}") from exc
+        raise UsageError(f"invalid HANDOFF.json: {exc}") from exc
     return data
 
 
@@ -179,10 +179,7 @@ def _validate_loaded(store: VaultStore) -> dict[str, Any] | None:
     data = _read_file(store)
     if data is None:
         return None
-    try:
-        record = _validate_schema(data)
-    except UsageError as exc:
-        raise DomainError(f"invalid HANDOFF.json: {exc}") from exc
+    record = _validate_schema(data)
     _check_references(store, record)
     return record
 

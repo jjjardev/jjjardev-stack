@@ -92,7 +92,7 @@ def validate_card_fields(
 
 def card_from_memory(row: dict, *, link_count: int = 0) -> dict:
     """Project a stored memory dict onto the public memory-card surface."""
-    return {
+    card = {
         "id": row["id"],
         "type": row["type"],
         "headline": row["headline"],
@@ -104,9 +104,11 @@ def card_from_memory(row: dict, *, link_count: int = 0) -> dict:
         "verification": row.get("verification", "unverified"),
         "status": row.get("status", "active"),
         "updated_at": row.get("updated_at"),
-        "expires_at": row.get("expires_at"),
         "link_count": int(link_count or 0),
     }
+    if row.get("expires_at") is not None:
+        card["expires_at"] = row.get("expires_at")
+    return card
 
 
 _SAFE_TAG = re.compile(r"[^a-z0-9 _\-]+")

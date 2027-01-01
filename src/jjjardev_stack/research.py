@@ -281,15 +281,10 @@ def _normalize_plain_text(data: bytes) -> str:
 
 
 def _extract_pdf(data: bytes) -> str:
-    try:
-        import fitz  # optional documents extra: pymupdf
-    except ImportError:
-        import pymupdf as fitz  # type: ignore[no-redef]
-    doc = fitz.open(stream=data, filetype="pdf")
-    try:
-        return "\n\n".join(str(page.get_text("text") or "") for page in doc)
-    finally:
-        doc.close()
+    from pypdf import PdfReader  # optional documents extra: pypdf (BSD)
+
+    reader = PdfReader(io.BytesIO(data))
+    return "\n\n".join(str(page.extract_text() or "") for page in reader.pages)
 
 
 def _extract_docx(data: bytes) -> str:
@@ -774,7 +769,12 @@ def _flaresolverr_solve(url: str, *, endpoint: str, timeout: float) -> FetchResu
     )
     try:
         with urlopen(request, timeout=timeout) as response:
-            raw = response.read()
+            try:
+                raw = response.read(20_000_001)
+            except TypeError:
+                raw = response.read()
+            if len(raw) > 20_000_000:
+                raise DomainError("FlareSolverr response exceeds max body size")
     except HTTPError as exc:
         raise DomainError(f"FlareSolverr returned HTTP {exc.code}") from exc
     except (URLError, TimeoutError, OSError) as exc:
@@ -989,6 +989,18 @@ def _process_candidate(
         ).strip()
         try:
             solved = _solve_challenge(store, url)
+            solved_final = solved.final_url or url
+            try:
+                validate_http_url(solved_final)
+            except UsageError as exc:
+                raise DomainError(
+                    f"solver returned an invalid final URL: {exc}"
+                ) from exc
+            final_reason = check_url_safety(solved_final)
+            if final_reason and not final_reason.startswith("DNS resolution failed"):
+                raise BlockedError(f"solver final URL blocked: {final_reason}")
+            if len(solved.body or b"") > _max_bytes:
+                raise DomainError("solver response exceeds max body size")
         except Exception as exc:  # noqa: BLE001 - solver failure degrades to blocked (D30)
             msg = _redact(str(exc).strip() or exc.__class__.__name__) or "solver error"
             entry["status"] = "blocked"

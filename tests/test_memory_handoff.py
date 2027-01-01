@@ -221,7 +221,8 @@ def test_create_short_term_defaults(store):
     assert card["confidence"] == 0.5
     assert card["verification"] == "asserted"
     assert card["status"] == "active"
-    assert card["expires_at"] is None
+    assert "expires_at" not in card
+    assert "source_url" not in card and "body" not in card
     assert card["link_count"] == 0
     assert "body" not in card
     row = store.get_memory("short_term", card["id"])
@@ -339,10 +340,11 @@ def test_get_memory_card_body_and_link_count(store):
         "verification",
         "status",
         "updated_at",
-        "expires_at",
         "link_count",
     ):
         assert key in card
+    assert "expires_at" not in card
+    assert "source_url" not in card
     with_body = memory.get_memory(store, lt["id"], with_body=True)
     assert with_body["body"] == "full text"
     assert with_body["link_count"] == 1
@@ -996,17 +998,17 @@ def test_handoff_validate_rejects_tampered_schema(store, mutate):
     }
     mutate(record)
     store.config.handoff_path.write_text(json.dumps(record), encoding="utf-8")
-    with pytest.raises(DomainError):
+    with pytest.raises(UsageError):
         handoff.validate_handoff(store)
-    with pytest.raises(DomainError):
+    with pytest.raises(UsageError):
         handoff.show_handoff(store)
 
 
 def test_handoff_validate_rejects_invalid_json(store):
     store.config.handoff_path.write_text("{not json", encoding="utf-8")
-    with pytest.raises(DomainError):
+    with pytest.raises(UsageError):
         handoff.validate_handoff(store)
-    with pytest.raises(DomainError):
+    with pytest.raises(UsageError):
         handoff.show_handoff(store)
 
 

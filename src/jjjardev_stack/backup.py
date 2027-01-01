@@ -1,4 +1,4 @@
-"""Workspace export and verified restore (section 3.1.10)."""
+"""Workspace export and verified restore (sections 3.1.10 and 5.2)."""
 
 from __future__ import annotations
 
@@ -22,6 +22,9 @@ _WAL = (
     "memory/temporary/vault.db",
     "memory/graph.db",
 )
+_SIDECARS = {
+    f"{rel}{suffix}" for rel in _WAL for suffix in ("-wal", "-shm", "-journal")
+}
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -35,27 +38,46 @@ def _checkpoint(root: Path) -> None:
             continue
         try:
             conn = sqlite3.connect(path)
-            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            conn.close()
-        except sqlite3.Error:
-            continue
+            try:
+                row = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                busy = int(row[0]) if row else 0
+                if busy:
+                    raise DomainError(f"cannot checkpoint busy database: {rel}")
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise DomainError(f"cannot checkpoint {rel}: {exc}") from exc
+
+
+def _is_env_file(name: str) -> bool:
+    return name == ".env" or name.startswith(".env.")
 
 
 def _collect_files(root: Path) -> list[Path]:
     out: list[Path] = []
+    resolved_root = root.resolve()
     for rel in ("memory", "artifacts", "state"):
         base = root / rel
         if not base.exists():
             continue
         for path in sorted(base.rglob("*")):
-            if not path.is_file():
+            if path.is_symlink() or not path.is_file():
                 continue
-            if path.name.endswith(("-wal", "-shm", ".db-journal")):
+            rel_path = path.relative_to(root).as_posix()
+            if rel_path in _SIDECARS or _is_env_file(path.name):
+                continue
+            try:
+                path.resolve().relative_to(resolved_root)
+            except ValueError:
                 continue
             out.append(path)
     for name in ("HANDOFF.json", "jds.toml"):
         path = root / name
-        if path.is_file():
+        if path.is_file() and not path.is_symlink():
+            try:
+                path.resolve().relative_to(resolved_root)
+            except ValueError:
+                continue
             out.append(path)
     return out
 
@@ -91,15 +113,20 @@ def export_workspace(config: Config, out_path: str | Path) -> dict:
 
 
 def _is_populated(root: Path) -> bool:
-    checks = (
-        root / "HANDOFF.json",
-        root / "memory" / "raw" / "vault.db",
-        root / "state" / "audit.jsonl",
-        root / "jds.toml",
-    )
-    if any(p.exists() for p in checks):
-        return True
-    for dirname in ("artifacts", "memory"):
+    if not root.exists():
+        return False
+    for name in ("HANDOFF.json", "jds.toml", "AGENTS.md", "SKILL.md"):
+        if (root / name).exists():
+            return True
+    for dirname in (
+        "artifacts",
+        "memory",
+        "state",
+        "src",
+        "tests",
+        "spec",
+        "skill_reference",
+    ):
         path = root / dirname
         if path.exists() and any(path.iterdir()):
             return True
@@ -107,10 +134,20 @@ def _is_populated(root: Path) -> bool:
 
 
 def _safe_member(name: str) -> bool:
-    if not name or name.startswith("/") or "\\" in name:
+    if not name or name.startswith("/") or "\\" in name or "\x00" in name:
         return False
     parts = Path(name).parts
-    return ".." not in parts
+    return not (".." in parts or any(_is_env_file(part) for part in parts))
+
+
+def _allowed_restore_path(name: str) -> bool:
+    if name in {"HANDOFF.json", "jds.toml"}:
+        return True
+    if name in _WAL:
+        return True
+    return name.startswith(("artifacts/", "state/")) and not name.startswith(
+        ("artifacts/.", "state/.")
+    )
 
 
 def restore_workspace(config: Config, archive_path: str | Path) -> dict:
@@ -121,8 +158,8 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
     if _is_populated(root):
         raise UsageError(f"workspace is not empty: {root}")
     root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="jds-restore-") as td:
-        td_path = Path(td)
+    staging = Path(tempfile.mkdtemp(prefix=".jds-restore-", dir=str(root)))
+    try:
         try:
             with tarfile.open(archive, "r:gz") as tf:
                 members = tf.getmembers()
@@ -133,7 +170,11 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
                         )
                     if member.name == "manifest.json":
                         continue
-                    target = td_path / member.name
+                    if not _allowed_restore_path(member.name):
+                        raise DomainError(
+                            f"archive member outside workspace data surface: {member.name}"
+                        )
+                    target = staging / member.name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     data = tf.extractfile(member)
                     if data is None:
@@ -152,16 +193,16 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
             raise DomainError("archive manifest has no files map")
         listed = set(files)
         actual = {
-            p.relative_to(td_path).as_posix() for p in td_path.rglob("*") if p.is_file()
+            p.relative_to(staging).as_posix() for p in staging.rglob("*") if p.is_file()
         }
         if listed != actual:
             raise DomainError(
                 "archive manifest file list does not match archive contents"
             )
         for rel, meta in files.items():
-            if not _safe_member(rel):
+            if not _safe_member(rel) or not _allowed_restore_path(rel):
                 raise DomainError(f"unsafe archive path: {rel}")
-            target = td_path / rel
+            target = staging / rel
             data = target.read_bytes()
             if len(data) != meta.get("bytes") or _sha256_bytes(data) != meta.get(
                 "sha256"
@@ -171,6 +212,8 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
         for rel in sorted(actual):
             target = root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(td_path / rel, target)
+            shutil.copyfile(staging / rel, target)
             restored += 1
-    return {"restored_files": restored, "archive": str(archive)}
+        return {"restored_files": restored, "archive": str(archive)}
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)

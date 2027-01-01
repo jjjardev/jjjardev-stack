@@ -9,6 +9,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import secrets
 import stat
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,14 +28,24 @@ ACTIVE_TYPES = {"html", "svg"}
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
+_TOKEN_RE = re.compile(r"^[A-Za-z0-9._~+/=:@%&?#-]{16,}$")
+
+
+def _validate_token(token: str, source: str) -> str:
+    if not _TOKEN_RE.fullmatch(token or ""):
+        raise UsageError(
+            f"{source} token must be at least 16 printable URL-safe characters with no whitespace"
+        )
+    return token
+
+
 def resolve_token(config: Config) -> tuple[str, str]:
-    env_token = os.environ.get("JDS_WEB_TOKEN")
-    if env_token is not None:
-        if len(env_token) < 16:
-            raise UsageError("JDS_WEB_TOKEN must be at least 16 characters")
-        return env_token, "env"
-    token_file = os.environ.get("JDS_WEB_TOKEN_FILE")
-    if token_file:
+    if "JDS_WEB_TOKEN" in os.environ:
+        return _validate_token(os.environ["JDS_WEB_TOKEN"], "JDS_WEB_TOKEN"), "env"
+    if "JDS_WEB_TOKEN_FILE" in os.environ:
+        token_file = os.environ.get("JDS_WEB_TOKEN_FILE") or ""
+        if not token_file.strip():
+            raise UsageError("JDS_WEB_TOKEN_FILE is empty")
         path = Path(token_file).expanduser()
         if not path.exists() or path.is_symlink() or not path.is_file():
             raise UsageError(f"JDS_WEB_TOKEN_FILE is not a regular file: {token_file}")
@@ -46,11 +57,7 @@ def resolve_token(config: Config) -> tuple[str, str]:
         except OSError as exc:
             raise UsageError(f"cannot read JDS_WEB_TOKEN_FILE: {exc}") from exc
         token = token.removesuffix("\n")
-        if len(token) < 16:
-            raise UsageError(
-                "token in JDS_WEB_TOKEN_FILE must be at least 16 characters"
-            )
-        return token, "file"
+        return _validate_token(token, "JDS_WEB_TOKEN_FILE"), "file"
     return secrets.token_urlsafe(32), "generated"
 
 
@@ -366,10 +373,9 @@ def _render_detail(
         if path.lower().endswith(
             (".md", ".markdown", ".txt", ".json", ".csv")
         ) or mt.startswith("text/"):
-            target = (
-                config.artifacts_dir / aid / "versions" / str(vnum) / "files" / path
-            )
-            if target.is_file():
+            resolved = _artifact_file(config, aid, vnum, path)
+            if resolved is not None:
+                target = resolved[0]
                 text = target.read_text(encoding="utf-8", errors="replace")
                 preview_html = _render_preview_inline(ver, path, text, mt)
                 break
@@ -406,26 +412,57 @@ def _render_detail(
     exp = ver.get("experiment")
     if isinstance(exp, dict):
         run_rows = []
+        version_root = (config.artifacts_dir / aid / "versions" / str(vnum)).resolve()
         for rid in exp.get("runs") or []:
-            rp = (
-                config.artifacts_dir
-                / aid
-                / "versions"
-                / str(vnum)
-                / "runs"
-                / rid
-                / "run.json"
-            )
+            if not valid_id(str(rid), "run_"):
+                run_rows.append("<li><strong>invalid run id</strong> — skipped</li>")
+                continue
+            rp = (version_root / "runs" / str(rid) / "run.json").resolve()
+            try:
+                rp.relative_to(version_root)
+            except ValueError:
+                run_rows.append("<li><strong>invalid run path</strong> — skipped</li>")
+                continue
             try:
                 run = json.loads(rp.read_text(encoding="utf-8"))
-                run_rows.append(
-                    f"<li><strong>{_esc(rid)}</strong> — status {_esc(run.get('status'))} · exit {_esc(run.get('exit_code'))} "
-                    f"· {_esc(run.get('duration_ms'))} ms</li>"
-                )
             except (OSError, json.JSONDecodeError):
                 run_rows.append(
                     f"<li><strong>{_esc(rid)}</strong> — run record unavailable</li>"
                 )
+                continue
+            detail = (
+                f"<li><strong>{_esc(rid)}</strong> — status {_esc(run.get('status'))} · exit {_esc(run.get('exit_code'))} "
+                f"· {_esc(run.get('duration_ms'))} ms"
+            )
+            checks = run.get("output_checksums") or {}
+            if checks:
+                detail += (
+                    "<div class='muted'>checksums: "
+                    + _esc(
+                        ", ".join(
+                            f"{name}={meta.get('sha256')}"
+                            for name, meta in checks.items()
+                            if isinstance(meta, dict)
+                        )
+                    )
+                    + "</div>"
+                )
+            else:
+                detail += "<div class='muted'>checksums: none</div>"
+            for key in ("stdout_path", "stderr_path"):
+                rel_log = _safe_rel(str(run.get(key) or ""))
+                if not rel_log:
+                    continue
+                lp = (version_root / rel_log).resolve()
+                try:
+                    lp.relative_to(version_root)
+                except ValueError:
+                    continue
+                if lp.is_file():
+                    text = lp.read_text(encoding="utf-8", errors="replace")
+                    label = "stdout" if "stdout" in key else "stderr"
+                    detail += f"<details><summary>{label} log</summary><pre class='text-preview'>{_esc(text)}</pre></details>"
+            run_rows.append(detail + "</li>")
         runs_html = (
             "<section class='panel'><h3>Experiment runs</h3><ul class='run-list'>"
             + ("".join(run_rows) or "<li class='muted'>No runs recorded.</li>")
@@ -504,9 +541,14 @@ def make_handler(config: Config, token: str):
                 part = part.strip()
                 if part.startswith(COOKIE_NAME + "="):
                     cookie_val = part[len(COOKIE_NAME) + 1 :]
-            if qtok is not None and hmac.compare_digest(qtok, token):
+            token_b = token.encode("utf-8", "surrogatepass")
+            if qtok is not None and hmac.compare_digest(
+                qtok.encode("utf-8", "surrogatepass"), token_b
+            ):
                 return True, True
-            if cookie_val and hmac.compare_digest(cookie_val, token):
+            if cookie_val and hmac.compare_digest(
+                cookie_val.encode("utf-8", "surrogatepass"), token_b
+            ):
                 return True, False
             return False, False
 
@@ -608,39 +650,55 @@ def make_handler(config: Config, token: str):
                         return
                     target, meta, _ver = resolved
                     data = target.read_bytes()
-                    ctype = (
+                    raw_ctype = (
                         meta.get("media_type")
                         or mimetypes.guess_type(target.name)[0]
                         or "application/octet-stream"
                     )
+                    base_ctype = raw_ctype.split(";", 1)[0].strip().lower()
+                    active = base_ctype in {
+                        "text/html",
+                        "image/svg+xml",
+                        "application/xhtml+xml",
+                    }
+                    safe_name = (
+                        re.sub(r"[^A-Za-z0-9._-]", "_", target.name) or "artifact-file"
+                    )
                     if mode == "file":
                         headers = {
-                            "Content-Disposition": f'attachment; filename="{target.name}"'
+                            "Content-Disposition": f'attachment; filename="{safe_name}"'
                         }
-                        if ctype in {
-                            "text/html",
-                            "image/svg+xml",
-                            "application/xhtml+xml",
-                        }:
+                        if active:
                             headers["Content-Security-Policy"] = "sandbox"
-                        self._send(200, data, ctype, headers)
+                        self._send(200, data, base_ctype, headers)
                     else:
-                        if ctype not in {
-                            "text/html",
-                            "image/svg+xml",
-                            "application/xhtml+xml",
-                        }:
+                        if not active:
                             self._send(404, b"Not found\n", "text/plain; charset=utf-8")
                             return
                         headers = {
                             "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:",
                             "X-Content-Type-Options": "nosniff",
                         }
-                        self._send(200, data, ctype, headers)
+                        self._send(200, data, base_ctype, headers)
                     return
             self._send(404, b"Not found\n", "text/plain; charset=utf-8")
 
         def do_POST(self) -> None:
+            parsed = urlsplit(self.path)
+            qs = parse_qs(parsed.query, keep_blank_values=True)
+            authed, _ = self._authed(qs)
+            if not authed:
+                self._unauth()
+                return
+            self._send(405, b"Method not allowed\n", "text/plain; charset=utf-8")
+
+        def do_HEAD(self) -> None:
+            parsed = urlsplit(self.path)
+            qs = parse_qs(parsed.query, keep_blank_values=True)
+            authed, _ = self._authed(qs)
+            if not authed:
+                self._unauth()
+                return
             self._send(405, b"Method not allowed\n", "text/plain; charset=utf-8")
 
     return Handler
@@ -654,7 +712,10 @@ def serve(
     json_startup: bool = False,
 ) -> int:
     token, _source = resolve_token(config)
-    bind_host = host or str(config.get("web", "host", "127.0.0.1"))
+    configured_host = str(config.get("web", "host", "127.0.0.1"))
+    if host is None and configured_host not in {"127.0.0.1", "localhost", "::1"}:
+        raise UsageError("non-loopback web.host requires an explicit --host flag")
+    bind_host = host or configured_host
     explicit_port = port is not None
     base_port = int(port if port is not None else config.get("web", "port", 8770))
     handler = make_handler(config, token)
@@ -676,7 +737,7 @@ def serve(
                 break
     if server is None:
         raise UsageError(f"cannot bind {bind_host}:{base_port}: {last_exc}")
-    url = f"http://{bind_host}:{chosen_port}/?token={token}"
+    url = f"http://{bind_host}:{chosen_port}/?token={quote(token, safe='')}"
     startup = {"url": url, "host": bind_host, "port": chosen_port}
     if json_startup:
         import sys

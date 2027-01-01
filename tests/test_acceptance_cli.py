@@ -372,7 +372,8 @@ def test_claim_research_audit_pipeline(tmp_path: Path, monkeypatch: pytest.Monke
         "--from-claim",
         claim["id"],
     )
-    assert lt["id"].startswith("lt_") and lt["kind"] == "research_fact"
+    assert lt["id"].startswith("lt_")
+    assert jjson(ws, "memory", "show", lt["id"])["kind"] == "research_fact"
     initial_audit = jjson(ws, "audit", expect=1)
     assert any(
         row["id"] == bad["id"] and row["verification"] == "unverified"

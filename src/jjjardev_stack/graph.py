@@ -80,16 +80,15 @@ def add_edge(
         raise UsageError("evidence id must be a string")
     evidence = evidence_id or None
 
-    src_vault = _find_vault(store, src_id)
-    if src_vault is None:
-        raise DomainError(f"cannot link missing memory {src_id}")
-    dst_vault = _find_vault(store, dst_id)
-    if dst_vault is None:
-        raise DomainError(f"cannot link missing memory {dst_id}")
-
     now = now_iso()
     edge_id = new_id("edge_")
     with store.transaction():
+        src_vault = _find_vault(store, src_id)
+        if src_vault is None:
+            raise DomainError(f"cannot link missing memory {src_id}")
+        dst_vault = _find_vault(store, dst_id)
+        if dst_vault is None:
+            raise DomainError(f"cannot link missing memory {dst_id}")
         for mid, vault in ((src_id, src_vault), (dst_id, dst_vault)):
             store.conn.execute(
                 "INSERT OR IGNORE INTO graph.nodes(memory_id, vault_type, created_at) "
@@ -186,6 +185,8 @@ def links(
     store: VaultStore, memory_id: str, *, active_only: bool = True
 ) -> list[dict[str, Any]]:
     """Return edge records touching memory_id."""
+    if _find_vault(store, memory_id) is None:
+        raise DomainError(f"memory not found: {memory_id}")
     sql = f"SELECT {_EDGE_COLUMNS} FROM graph.edges WHERE (src_id=? OR dst_id=?)"
     if active_only:
         sql += " AND active=1"
@@ -234,9 +235,9 @@ def activate(
 ) -> dict[str, float]:
     """Bounded weighted spreading activation over active edges.
 
-    Seeds keep their initial score and are not counted against max_nodes;
-    non-seed nodes are expanded breadth-first by hop, keeping the strongest
-    path score for each node and at most max_nodes newly reached nodes.
+    Seeds keep their initial score and are not counted against max_nodes.
+    Non-seed nodes are relaxed while a stronger path is found within the hop
+    budget; the max_nodes cap counts distinct newly reached nodes.
     """
     scores: dict[str, float] = {}
     for key, value in (seed_scores or {}).items():
@@ -244,7 +245,8 @@ def activate(
             scores[str(key)] = float(value)
         except (TypeError, ValueError):
             continue
-    visited = set(scores)
+    seeds = set(scores)
+    reached = set(seeds)
     frontier = {k: v for k, v in scores.items() if v > 0.0}
     hops = max(0, int(max_hops))
     cap = max(0, int(max_nodes))
@@ -252,31 +254,34 @@ def activate(
     expanded = 0
 
     for _ in range(hops):
-        if not frontier or expanded >= cap or decay_f <= 0.0:
+        if not frontier or decay_f <= 0.0:
+            break
+        if expanded >= cap:
             break
         edges = _neighbor_edges(store, list(frontier))
         candidates: dict[str, float] = {}
         for src, dst, weight in edges:
             if weight <= 0.0:
                 continue
-            if src in frontier and dst not in visited:
-                contrib = frontier[src] * weight * decay_f
-                if contrib > candidates.get(dst, 0.0):
-                    candidates[dst] = contrib
-            if dst in frontier and src not in visited:
-                contrib = frontier[dst] * weight * decay_f
-                if contrib > candidates.get(src, 0.0):
-                    candidates[src] = contrib
+            for frm, to in ((src, dst), (dst, src)):
+                if frm not in frontier or to in seeds:
+                    continue
+                contrib = frontier[frm] * weight * decay_f
+                if contrib > scores.get(to, 0.0) and contrib > candidates.get(to, 0.0):
+                    candidates[to] = contrib
         ranked = sorted(
             ((node, score) for node, score in candidates.items() if score > 0.0),
             key=lambda item: (-item[1], item[0]),
         )
-        room = cap - expanded
         next_frontier: dict[str, float] = {}
-        for node, score in ranked[:room]:
+        for node, score in ranked:
+            is_new = node not in reached
+            if is_new and expanded >= cap:
+                continue
             scores[node] = score
-            visited.add(node)
+            reached.add(node)
             next_frontier[node] = score
-            expanded += 1
+            if is_new:
+                expanded += 1
         frontier = next_frontier
     return scores

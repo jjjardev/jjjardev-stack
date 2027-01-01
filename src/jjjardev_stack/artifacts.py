@@ -106,7 +106,11 @@ def _normalize_rel_path(value: Any, *, field: str = "artifact file path") -> str
     raw = value.strip()
     if not raw:
         raise UsageError(f"{field} is required")
-    if "\x00" in raw or "\\" in raw:
+    if (
+        "\x00" in raw
+        or "\\" in raw
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in raw)
+    ):
         raise UsageError(f"invalid {field}: {raw[:80]}")
     if raw.startswith("/") or raw.endswith("/"):
         raise UsageError(f"{field} must be a relative file path: {raw[:80]}")
@@ -126,6 +130,12 @@ def _normalize_files(files: Any) -> list[dict[str, Any]]:
             raise UsageError("each artifact file must be a (path, content) pair")
         raw_path, content = entry
         rel = _normalize_rel_path(raw_path, field="artifact file path")
+        if PurePosixPath(rel).name == ".env" or PurePosixPath(rel).name.startswith(
+            ".env."
+        ):
+            raise UsageError(
+                "secret environment files (.env, .env.*) are not accepted as artifacts"
+            )
         if rel in seen:
             raise UsageError(f"duplicate artifact file path: {rel}")
         seen.add(rel)
@@ -166,7 +176,9 @@ def _normalize_arg_list(value: Any, *, field: str) -> list[str]:
     raise UsageError(f"{field} must be a list of strings or a command string")
 
 
-def _normalize_declared_paths(value: Any, *, field: str) -> list[str]:
+def _normalize_declared_paths(
+    value: Any, *, field: str, relative: bool = False
+) -> list[str]:
     if value is None:
         return []
     if isinstance(value, str):
@@ -177,7 +189,7 @@ def _normalize_declared_paths(value: Any, *, field: str) -> list[str]:
     for item in value:
         if not isinstance(item, str) or not item.strip():
             raise UsageError(f"{field} entries must be non-empty strings")
-        clean = item.strip()
+        clean = _normalize_rel_path(item, field=field) if relative else item.strip()
         if clean not in out:
             out.append(clean)
     return out
@@ -293,8 +305,12 @@ def _build_experiment(
     if artifact_type != "experiment":
         return None
     entry = _normalize_arg_list(entry_command, field="entry command")
+    if not entry:
+        raise UsageError("experiment artifacts require --entry-command")
     input_paths = _normalize_declared_paths(inputs, field="input paths")
-    output_paths = _normalize_declared_paths(outputs, field="output paths")
+    output_paths = _normalize_declared_paths(
+        outputs, field="output paths", relative=True
+    )
     return {
         "entry": entry,
         "inputs": input_paths,

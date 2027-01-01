@@ -209,28 +209,45 @@ def chunk_bytes(
 class VaultStore:
     """Coordinated access to the five vault DBs plus graph.db."""
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, *, create: bool = True):
         self.config = config
         self.root = Path(config.root)
         self.memory_dir = self.root / "memory"
-        self.memory_dir.mkdir(parents=True, exist_ok=True)
-        for vault in SCHEMAS:
-            (self.memory_dir / vault).mkdir(parents=True, exist_ok=True)
+        paths = {vault: self.memory_dir / vault / "vault.db" for vault in SCHEMAS}
+        graph_path = self.memory_dir / "graph.db"
+        if create:
+            self.memory_dir.mkdir(parents=True, exist_ok=True)
+            for vault in SCHEMAS:
+                (self.memory_dir / vault).mkdir(parents=True, exist_ok=True)
+        else:
+            missing = [
+                str(path)
+                for path in [*paths.values(), graph_path]
+                if not path.is_file()
+            ]
+            if missing:
+                raise DomainError(f"missing vault file(s): {', '.join(missing)}")
         self.conn = sqlite3.connect(
             ":memory:", isolation_level=None, timeout=5.0, check_same_thread=False
         )
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA busy_timeout = 5000")
         for vault in SCHEMAS:
-            path = self.memory_dir / vault / "vault.db"
+            path = paths[vault]
             self.conn.execute(f"ATTACH DATABASE ? AS {vault}", (str(path),))
-            self.conn.execute(f"PRAGMA {vault}.journal_mode = WAL")
-        self.conn.execute(
-            "ATTACH DATABASE ? AS graph", (str(self.memory_dir / "graph.db"),)
-        )
-        self.conn.execute("PRAGMA graph.journal_mode = WAL")
+            if create:
+                self.conn.execute(f"PRAGMA {vault}.journal_mode = WAL")
+            self.conn.execute(f"PRAGMA {vault}.synchronous = NORMAL")
+        self.conn.execute("ATTACH DATABASE ? AS graph", (str(graph_path),))
+        if create:
+            self.conn.execute("PRAGMA graph.journal_mode = WAL")
+        self.conn.execute("PRAGMA graph.synchronous = NORMAL")
+        self.conn.execute("PRAGMA synchronous = NORMAL")
         self._tx_depth = 0
-        self._initialize_schema()
+        if create:
+            self._initialize_schema()
+        else:
+            self._verify_schema()
 
     def close(self) -> None:
         try:
@@ -266,6 +283,69 @@ class VaultStore:
             stmt = stmt.strip()
             if stmt:
                 self.conn.execute(stmt)
+
+    def _verify_schema(self) -> None:
+        required = {
+            "raw": {
+                "memories",
+                "memories_fts",
+                "embeddings",
+                "schema_meta",
+                "raw_captures",
+                "chunks",
+                "blob_manifests",
+            },
+            "distilled": {
+                "memories",
+                "memories_fts",
+                "embeddings",
+                "schema_meta",
+                "distilled_claims",
+            },
+            "short_term": {
+                "memories",
+                "memories_fts",
+                "embeddings",
+                "schema_meta",
+                "short_term_meta",
+            },
+            "long_term": {
+                "memories",
+                "memories_fts",
+                "embeddings",
+                "schema_meta",
+                "long_term_meta",
+            },
+            "temporary": {
+                "memories",
+                "memories_fts",
+                "embeddings",
+                "schema_meta",
+                "temporary_meta",
+            },
+            "graph": {"nodes", "edges"},
+        }
+        for schema in (*SCHEMAS, "graph"):
+            try:
+                rows = self.conn.execute(
+                    f"SELECT name FROM {schema}.sqlite_master WHERE type IN ('table','view')"
+                ).fetchall()
+            except sqlite3.DatabaseError as exc:
+                raise DomainError(f"unreadable {schema} vault: {exc}") from exc
+            names = {r["name"] for r in rows}
+            missing = sorted(required[schema] - names)
+            if missing:
+                raise DomainError(
+                    f"{schema}: missing schema objects: {', '.join(missing)}"
+                )
+            if schema in SCHEMAS:
+                row = self.conn.execute(
+                    f"SELECT value FROM {schema}.schema_meta WHERE key='schema_version'"
+                ).fetchone()
+                if row is None or str(row["value"]) != "1":
+                    raise DomainError(
+                        f"{schema}: unsupported or missing schema_version"
+                    )
 
     def _initialize_schema(self) -> None:
         with self.transaction():
@@ -363,6 +443,12 @@ class VaultStore:
                         f"UPDATE {vault}.{TYPE_TABLE[vault]} SET {sets} WHERE memory_id=?",
                         [*[type_fields[c] for c in tcols], memory_id],
                     )
+            if allowed and any(
+                c in {"headline", "abstract", "body", "tags"} for c in allowed
+            ):
+                self.conn.execute(
+                    f"DELETE FROM {vault}.embeddings WHERE memory_id=?", (memory_id,)
+                )
             row = self.get_memory(vault, memory_id, include_extracted=False)
             if row:
                 self._fts_insert(vault, row)
@@ -527,8 +613,15 @@ class VaultStore:
             raise DomainError(f"raw payload manifest missing for {raw_id}")
         try:
             manifest = json.loads(row["chunk_manifest"])
-        except json.JSONDecodeError as exc:
+        except (json.JSONDecodeError, TypeError) as exc:
             raise DomainError(f"corrupt raw manifest for {raw_id}") from exc
+        if not isinstance(manifest, list) or not all(
+            isinstance(e, dict)
+            and isinstance(e.get("digest"), str)
+            and isinstance(e.get("size"), int)
+            for e in manifest
+        ):
+            raise DomainError(f"corrupt raw manifest structure for {raw_id}")
         out = bytearray()
         for entry in manifest:
             crow = self.conn.execute(
@@ -554,36 +647,103 @@ class VaultStore:
 
     def check_storage(self) -> list[str]:
         defects: list[str] = []
-        for vault in SCHEMAS:
+        for schema in (*SCHEMAS, "graph"):
             try:
-                res = self.conn.execute(f"PRAGMA {vault}.integrity_check").fetchall()
+                res = self.conn.execute(f"PRAGMA {schema}.integrity_check").fetchall()
                 if any(r[0] != "ok" for r in res):
-                    defects.append(f"{vault}: sqlite integrity_check failed")
+                    defects.append(f"{schema}: sqlite integrity_check failed")
             except sqlite3.Error as exc:
-                defects.append(f"{vault}: integrity check error: {exc}")
+                defects.append(f"{schema}: integrity check error: {exc}")
+        for vault in SCHEMAS:
+            mem_rows: dict[str, dict] = {}
             try:
-                mcount = self.conn.execute(
-                    f"SELECT COUNT(*) FROM {vault}.memories"
-                ).fetchone()[0]
-                fcount = self.conn.execute(
-                    f"SELECT COUNT(*) FROM {vault}.memories_fts"
-                ).fetchone()[0]
-                if mcount != fcount:
-                    defects.append(f"{vault}: fts rows {fcount} != memories {mcount}")
+                mem_rows = {
+                    r["id"]: r
+                    for r in self.conn.execute(
+                        f"SELECT id, headline, abstract, body, tags FROM {vault}.memories"
+                    ).fetchall()
+                }
+                fts_rows = {
+                    r["id"]: r
+                    for r in self.conn.execute(
+                        f"SELECT id, headline, abstract, body, tags FROM {vault}.memories_fts"
+                    ).fetchall()
+                }
+                if set(mem_rows) != set(fts_rows):
+                    defects.append(f"{vault}: fts row set differs from memories")
+                for mid, mem in mem_rows.items():
+                    frow = fts_rows.get(mid)
+                    if not frow:
+                        continue
+                    try:
+                        tags = " ".join(json.loads(mem["tags"] or "[]"))
+                    except json.JSONDecodeError:
+                        tags = ""
+                    expected = (
+                        mem["headline"] or "",
+                        mem["abstract"] or "",
+                        mem["body"] or "",
+                        tags,
+                    )
+                    actual = (
+                        frow["headline"] or "",
+                        frow["abstract"] or "",
+                        frow["body"] or "",
+                        frow["tags"] or "",
+                    )
+                    if expected != actual:
+                        defects.append(f"{vault}: fts content mismatch for {mid}")
             except sqlite3.Error as exc:
                 defects.append(f"{vault}: fts check error: {exc}")
-        # chunks
+            try:
+                for erow in self.conn.execute(
+                    f"SELECT memory_id, model, dim, vector FROM {vault}.embeddings"
+                ).fetchall():
+                    mid = erow["memory_id"]
+                    if mid not in mem_rows:
+                        defects.append(f"{vault}: embedding orphan for {mid}")
+                    elif (
+                        not erow["model"]
+                        or int(erow["dim"]) <= 0
+                        or len(erow["vector"] or b"") != 4 * int(erow["dim"])
+                    ):
+                        defects.append(f"{vault}: invalid embedding for {mid}")
+            except sqlite3.Error as exc:
+                defects.append(f"{vault}: embedding check error: {exc}")
         try:
-            for row in self.conn.execute(
-                "SELECT raw_id FROM raw.blob_manifests"
-            ).fetchall():
+            captures = {
+                r["memory_id"]: r
+                for r in self.conn.execute(
+                    "SELECT memory_id, content_hash, size_bytes, chunk_manifest FROM raw.raw_captures"
+                ).fetchall()
+            }
+            manifests = {
+                r["raw_id"]: r
+                for r in self.conn.execute(
+                    "SELECT raw_id, total_size, chunk_manifest FROM raw.blob_manifests"
+                ).fetchall()
+            }
+            for raw_id, cap in captures.items():
+                man = manifests.get(raw_id)
+                if man is None:
+                    defects.append(f"raw: missing blob manifest for {raw_id}")
+                    continue
+                if cap["chunk_manifest"] != man["chunk_manifest"]:
+                    defects.append(f"raw: chunk manifest mismatch for {raw_id}")
                 try:
-                    self.load_raw_payload(row["raw_id"])
-                except DomainError as exc:
-                    defects.append(str(exc))
+                    payload = self.load_raw_payload(raw_id)
+                except (DomainError, KeyError, TypeError) as exc:
+                    defects.append(f"raw: corrupt payload for {raw_id}: {exc}")
+                    continue
+                if len(payload) != int(cap["size_bytes"]):
+                    defects.append(f"raw: size mismatch for {raw_id}")
+                actual_hash = hashlib.blake2b(payload, digest_size=32).hexdigest()
+                if actual_hash != cap["content_hash"]:
+                    defects.append(f"raw: whole-content hash mismatch for {raw_id}")
+            for raw_id in set(manifests) - set(captures):
+                defects.append(f"raw: orphan blob manifest for {raw_id}")
         except sqlite3.Error as exc:
             defects.append(f"raw chunk check error: {exc}")
-        # active graph edges
         try:
             rows = self.conn.execute(
                 "SELECT e.id, e.src_id, e.dst_id FROM graph.edges e WHERE e.active=1"
@@ -592,6 +752,13 @@ class VaultStore:
             for r in rows:
                 if r["src_id"] not in existing or r["dst_id"] not in existing:
                     defects.append(f"graph: active edge {r['id']} has missing endpoint")
+            for node in self.conn.execute(
+                "SELECT memory_id FROM graph.nodes"
+            ).fetchall():
+                if node["memory_id"] not in existing:
+                    defects.append(
+                        f"graph: node {node['memory_id']} has missing memory"
+                    )
         except sqlite3.Error as exc:
             defects.append(f"graph check error: {exc}")
         return defects

@@ -8,6 +8,7 @@ import hashlib
 import json
 import shlex
 import shutil
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any
@@ -260,6 +261,10 @@ def _human(data: Any) -> str:
                 lines.append(f"next_action: {ho['next_action']}")
             if ho.get("gate"):
                 lines.append(f"gate: {ho['gate']}")
+            if ho.get("memories"):
+                lines.append("handoff references:")
+                for entry in ho.get("memories") or []:
+                    lines.append(f"- {entry.get('id')}: {entry.get('why')}")
             for card in data.get("cards") or []:
                 parts = [
                     f"- {card.get('id')} [{card.get('type')}] {card.get('headline')}"
@@ -273,6 +278,11 @@ def _human(data: Any) -> str:
                     f"  verification: {card.get('verification')} · confidence: {card.get('confidence')} · links: {card.get('link_count')}"
                 )
                 lines.append("\n".join(parts))
+            if data.get("opened"):
+                lines.append("opened bodies:")
+                for item in data["opened"]:
+                    lines.append(f"--- {item.get('id')} ---")
+                    lines.append(str(item.get("body", "")))
             return "\n".join(lines)
         lines = []
         for key in (
@@ -289,6 +299,9 @@ def _human(data: Any) -> str:
             "task",
             "updated_at",
             "count",
+            "body",
+            "url",
+            "provider",
         ):
             if key in data and data[key] is not None:
                 lines.append(f"{key}: {data[key]}")
@@ -305,6 +318,13 @@ def _human(data: Any) -> str:
             for c in data["candidates"]:
                 lines.append(
                     f"{c.get('status')}: {c.get('url')} {c.get('reason') or ''}".strip()
+                )
+        if "records" in data and isinstance(data.get("records"), list):
+            for rec in data["records"]:
+                targets = ", ".join(rec.get("target_ids") or [])
+                lines.append(
+                    f"{rec.get('timestamp')} {rec.get('actor')} {rec.get('action')} "
+                    f"[{rec.get('status')}] {targets} {rec.get('error') or ''}".strip()
                 )
         if not lines:
             return json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
@@ -352,14 +372,28 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
         audit_path.touch()
     artifacts_dir = root / "artifacts"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
-    repo_root = Path(__file__).resolve().parents[2]
-    for rel in ("AGENTS.md", "SKILL.md"):
-        src, dst = repo_root / rel, root / rel
+    docs_root = Path(__file__).resolve().parent / "runtime_docs"
+    if not docs_root.is_dir():
+        docs_root = Path(__file__).resolve().parents[2]
+        docs_map = {"SKILL.md": "SKILL.md", "AGENTS.md": "AGENTS.md"}
+    else:
+        docs_map = {"skill_doc.md": "SKILL.md", "agents_doc.md": "AGENTS.md"}
+    for src_name, dst_name in docs_map.items():
+        src, dst = docs_root / src_name, root / dst_name
         if src.is_file() and not dst.exists():
             shutil.copyfile(src, dst)
-    src_ref, dst_ref = repo_root / "skill_reference", root / "skill_reference"
-    if src_ref.is_dir() and not dst_ref.exists():
-        shutil.copytree(src_ref, dst_ref)
+    refs_root = (
+        (docs_root / "references")
+        if (docs_root / "references").is_dir()
+        else (docs_root / "skill_reference")
+    )
+    dst_ref = root / "skill_reference"
+    if refs_root.is_dir():
+        dst_ref.mkdir(parents=True, exist_ok=True)
+        for src in refs_root.glob("*.md"):
+            dst = dst_ref / src.name
+            if not dst.exists():
+                shutil.copyfile(src, dst)
     handoff_path = root / "HANDOFF.json"
     if not handoff_path.exists():
         record = {
@@ -375,34 +409,50 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
     return {"workspace": str(root), "initialized": True}
 
 
-def _check_artifacts(config: Config) -> list[str]:
+def _check_artifacts(store: VaultStore) -> list[str]:
     defects: list[str] = []
-    root = config.artifacts_dir
+    root = store.config.artifacts_dir
     if not root.is_dir():
         return defects
-    for manifest_path in sorted(root.glob("art_*/manifest.json")):
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            defects.append(f"artifact manifest unreadable: {manifest_path}: {exc}")
+    for art_dir in sorted(root.glob("art_*")):
+        if not art_dir.is_dir():
             continue
-        aid = manifest.get("id", manifest_path.parent.name)
+        aid = art_dir.name
+        try:
+            manifest = artifacts.load_manifest(store, aid)
+        except StackError as exc:
+            defects.append(f"artifact {aid}: {exc}")
+            continue
         for ver in manifest.get("versions") or []:
             vnum = ver.get("version")
-            base = manifest_path.parent / "versions" / str(vnum) / "files"
             for f in ver.get("files") or []:
-                target = base / f.get("path", "")
-                if not target.is_file():
-                    defects.append(
-                        f"artifact {aid} v{vnum}: missing file {f.get('path')}"
+                try:
+                    target, entry = artifacts.artifact_file_path(
+                        store, aid, f["path"], version=vnum
                     )
+                except StackError as exc:
+                    defects.append(f"artifact {aid} v{vnum}: {exc}")
                     continue
                 data = target.read_bytes()
-                if hashlib.sha256(data).hexdigest() != f.get("sha256"):
+                if hashlib.sha256(data).hexdigest() != entry.get("sha256"):
                     defects.append(
                         f"artifact {aid} v{vnum}: hash mismatch {f.get('path')}"
                     )
     return defects
+
+
+def _require_initialized(config: Config) -> None:
+    root = config.root
+    vaults = [
+        root / "memory" / v / "vault.db"
+        for v in ("raw", "distilled", "short_term", "long_term", "temporary")
+    ]
+    graph = root / "memory" / "graph.db"
+    initialized = (root / "jds.toml").is_file() or (
+        all(p.is_file() for p in vaults) and graph.is_file()
+    )
+    if not initialized:
+        raise UsageError(f"workspace not initialized: {root}; run: jds init")
 
 
 def _dispatch(
@@ -410,10 +460,6 @@ def _dispatch(
 ) -> int:
     as_json = bool(global_opts["json"])
     cmd = args.command
-    if cmd == "serve":
-        return webapp.serve(
-            config, host=args.host, port=args.port, json_startup=as_json
-        )
     if cmd == "init":
         _emit(_workspace_for_init(config), as_json)
         return 0
@@ -421,20 +467,27 @@ def _dispatch(
         result = backup.restore_workspace(config, args.archive)
         _emit(result, as_json)
         return 0
+    _require_initialized(config)
+    if cmd == "serve":
+        return webapp.serve(
+            config, host=args.host, port=args.port, json_startup=as_json
+        )
     if cmd == "export":
         result = backup.export_workspace(config, args.out)
         _emit(result, as_json)
         return 0
-    store = VaultStore(config)
+    store = VaultStore(config, create=False)
     try:
         if cmd == "check":
             defects = [f"{d}" for d in store.check_storage()]
-            defects.extend(_check_artifacts(config))
+            defects.extend(_check_artifacts(store))
             if (config.root / "HANDOFF.json").exists():
                 try:
                     handoff.validate_handoff(store)
                 except StackError as exc:
                     defects.append(f"handoff: {exc}")
+            else:
+                defects.append("handoff: missing HANDOFF.json")
             result = {"ok": not defects, "defects": defects}
             _emit(result, as_json)
             return 0 if not defects else 1
@@ -468,6 +521,28 @@ def _dispatch(
                 return 0
             if mc == "show":
                 result = memory.get_memory(store, args.id, with_body=args.body)
+                found = store.get_memory_any(args.id, include_extracted=False)
+                if found is not None:
+                    row = found[1]
+                    for key in (
+                        "kind",
+                        "supersedes_id",
+                        "promoted_to",
+                        "task_id",
+                        "raw_id",
+                        "source_url",
+                        "final_url",
+                        "quote",
+                        "quote_start",
+                        "quote_end",
+                        "audit_error",
+                        "audited_at",
+                        "http_status",
+                        "media_type",
+                        "extraction_status",
+                    ):
+                        if row.get(key) is not None:
+                            result[key] = row[key]
                 _emit(result, as_json)
                 return 0
             if mc == "list":
@@ -550,10 +625,7 @@ def _dispatch(
         if cmd == "ingest":
             report = research.ingest_urls(store, args.urls)
             _emit(report, as_json)
-            ok = any(
-                c.get("status") in {"ingested", "cached"}
-                for c in report.get("candidates") or []
-            )
+            ok = any(c.get("raw_id") for c in report.get("candidates") or [])
             return 0 if ok else 1
         if cmd == "discover":
             result = research.discover_query(store, args.query, limit=args.limit)
@@ -624,7 +696,12 @@ def _dispatch(
                         raise UsageError(f"duplicate artifact file name: {path.name}")
                     seen.add(path.name)
                     files.append((path.name, path.read_bytes()))
-                entry = shlex.split(args.entry_command) if args.entry_command else None
+                try:
+                    entry = (
+                        shlex.split(args.entry_command) if args.entry_command else None
+                    )
+                except ValueError as exc:
+                    raise UsageError(f"invalid --entry-command: {exc}") from exc
                 result = artifacts.create_artifact(
                     store,
                     type=args.artifact_type,
@@ -701,6 +778,11 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         sys.stderr.write("interrupted\n")
         return 130
+    except sqlite3.Error as exc:
+        if as_json:
+            _emit_json({"error": f"storage error: {exc}", "exit_code": 1})
+        sys.stderr.write(f"storage error: {exc}\n")
+        return 1
     except NotImplementedError as exc:
         if as_json:
             _emit_json({"error": f"not implemented: {exc}", "exit_code": 1})
