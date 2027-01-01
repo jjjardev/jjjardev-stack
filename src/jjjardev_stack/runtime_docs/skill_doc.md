@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.11+ and a harness with shell/file tools. First setup needs PyPI or a wheel; research commands use network.
 metadata:
   author: jjjardev
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # jjjardev-stack
@@ -69,7 +69,7 @@ If the resolved path is an existing workspace, use it as-is; do not initialize a
 - **Respect verification levels.** Use `short_term` for in-progress context and `long_term` research facts only from verified claims; never promote an unverified assertion into a fact.
 - **Review asserted facts.** Periodically run `jds memory list --stale-days 30` to surface active asserted cards not updated recently; re-check contact/profile facts and refresh them with `jds memory update` (or `jds memory confirm ID` to timestamp a reviewed short-term/personal-memory card without rewriting it; long-term facts otherwise change by supersession) instead of letting them age silently. `jds resume` also warns on stderr when a handoff card is an asserted record older than 30 days.
 - **Keep cards clean.** `jds memory list` shows active cards only by default; use `--all` only when inspecting promoted, archived, or superseded history, and use `--limit`/`--offset` for large vaults. Never paste tokenized viewer URLs (`?token=...`) into memory; the CLI redacts them on write, and exposed tokens should be rotated by restarting the viewer.
-- **Close the loop.** Before ending a session (or handing off), run `jds handoff validate`; if something changed and the handoff still points at old next steps, fix the handoff first.
+- **Close the loop.** Before ending a session (or handing off), run `jds handoff validate`; if something changed and the handoff still points at old next steps, fix the handoff first. Run `jds status` for a read-only orientation summary; `jds check` warns on docs drift and unredacted secret patterns, and `jds resume` warns about recent activity from another harness/session. Refresh stale workspace docs with `jds init --refresh-docs` without touching state.
 
 ## Session protocol
 
@@ -84,7 +84,8 @@ If the resolved path is an existing workspace, use it as-is; do not initialize a
 ```text
 Session    jds resume [--open N] | jds handoff show | jds handoff set ...
            jds handoff validate | jds handoff set ... --expect UPDATED_AT
-Setup      jds init | jds check | jds export --out PATH | jds restore PATH
+Setup      jds init [--refresh-docs] | jds check | jds status
+           jds export --out PATH | jds restore PATH
            jds log [--tail N] [--since ISO] [--actor A] [--harness H]
 Memory     jds memory add short_term|long_term|temporary ...
            jds memory show ID [--body] | jds memory list ...
@@ -94,10 +95,10 @@ Recall     jds search QUERY ... | jds link SRC RELATION DST ...
            jds unlink EDGE_ID | jds links ID
 Lifecycle  jds consolidate [--dry-run] | jds cleanup
 Research   jds ingest URL... | jds discover QUERY | jds research QUERY ...
-           jds claim add --raw ID --url URL --quote TEXT --claim TEXT
+           jds claim add --raw ID --url URL --quote TEXT --claim TEXT [--force]
            jds verify --raw ID --url URL --quote TEXT | jds audit [--all|--id ID]
 Artifacts  jds artifact create ... | jds artifact list ... | jds artifact show ID
-           jds artifact open ID --file PATH | jds artifact run ID | jds serve
+           jds artifact open ID --file PATH | jds artifact run ID | jds serve [--status]
 ```
 
 Ellipses stand for additional arguments or optional flags. Exact accepted commands, flags, outputs, and exit codes are in `skill_reference/cli.md`; do not invent flags beyond that list.

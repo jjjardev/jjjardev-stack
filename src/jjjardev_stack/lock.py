@@ -29,6 +29,28 @@ def lock_timeout_from_env() -> float:
     return value
 
 
+def lock_busy(root: Path) -> bool | None:
+    """Return True when an existing lock file is held, False when free, None if absent."""
+    lock_path = Path(root) / LOCK_FILENAME
+    if not lock_path.exists():
+        return None
+    try:
+        fd = os.open(lock_path, os.O_RDWR)
+    except OSError:
+        return None
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno in (errno.EAGAIN, errno.EACCES):
+                return True
+            return None
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return False
+    finally:
+        os.close(fd)
+
+
 @contextlib.contextmanager
 def workspace_lock(root: Path, *, timeout: float | None = None) -> Iterator[None]:
     """Hold an exclusive advisory lock on <root>/.jds.lock for the block."""

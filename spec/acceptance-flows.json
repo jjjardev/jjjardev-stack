@@ -761,6 +761,56 @@
       "ac": "AC-152",
       "kind": "manual",
       "reason": "tests/test_curation_fixes.py"
+    },
+    {
+      "ac": "AC-153",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-154",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-155",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-156",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-157",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-158",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-159",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-160",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-161",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
+    },
+    {
+      "ac": "AC-162",
+      "kind": "manual",
+      "reason": "tests/test_low_risk_batch.py"
     }
   ]
 }

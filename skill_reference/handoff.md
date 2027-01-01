@@ -73,6 +73,7 @@ Exits 0 only for a schema-valid handoff whose referenced memories are all active
 - Performs the same validation as `handoff validate`; on failure it exits 1 without printing cards.
 - On success it prints the handoff plus memory cards only, never bodies.
 - When a referenced card is `asserted` and its `updated_at` is older than 30 days, `resume` writes a freshness warning to stderr (JSON/stdout output is unchanged) suggesting `jds memory list --stale-days 30` for review.
+- When an audit record from the last 5 minutes carries a harness/session identity different from the current `JDS_AGENT`/`JDS_SESSION`, `resume` writes a recent-activity warning to stderr (stdout/JSON unchanged).
 - `--open N` accepts `0`, `1`, `2`, or `3` and prints at most N memory bodies outside the card budget.
 - `N` greater than 3 (or below 0) exits 2.
 - The resume-pack cap covers `HANDOFF.json` plus the printed cards. The worst-case fixture (5 entries whose cards use the maximum limits) produces at most 6,000 Unicode characters, which fits the conservative estimate `ceil(characters / 4)` of at most 1,500 tokens (PT-2, D37, D58). Bodies opened with `--open N` sit outside that card budget.

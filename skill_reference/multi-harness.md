@@ -50,9 +50,20 @@ and exposed tokens should be invalidated by restarting the viewer. Prefer a
 `0600` token file via `JDS_WEB_TOKEN_FILE` when several harnesses need a stable
 viewer token; refer to the running viewer by port and artifact ID only.
 
+## Recent activity and status
+
+`jds resume` warns on stderr when audit records from the last 5 minutes carry a
+different harness/session identity than `JDS_AGENT`/`JDS_SESSION`; check the
+handoff before writing. `jds status` gives a read-only orientation summary
+(workspace, version, docs drift, handoff summary, stale handoff cards, recent
+audit activity, lock state, viewer status) without appending an audit record.
+`jds serve --status` reports the URL of a running viewer from its mode-0600
+runtime file outside the workspace.
+
 ## Docs and versions
 
 Workspace copies of `SKILL.md`, `AGENTS.md`, and `skill_reference/` carry the
-same version as the installed `jds`. If you see a version mismatch, refresh
-the workspace docs from the matching release before relying on detailed
-behavior. Re-run `jds check` after any conflict or retry.
+same version as the installed `jds`. `jds check` warns on stderr when these
+differ from the installed package; refresh them with
+`jds init --refresh-docs` (only docs are overwritten; vaults, config, handoff,
+and artifacts stay untouched), then re-run `jds check`.

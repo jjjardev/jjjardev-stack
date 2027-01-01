@@ -4,8 +4,8 @@
 |---|---|
 | Artifact | jjjardev-stack: local-first verified memory, research, handoff, and artifact system |
 | Date | 2027-01-01 |
-| Status | FROZEN (revision 6) |
-| Decisions | 80 (D1 to D80), 0 OPEN |
+| Status | FROZEN (revision 7) |
+| Decisions | 86 (D1 to D86), 0 OPEN |
 | Completeness at draft | 100% |
 | Skill version | 0.19.0 |
 | Author | Jessie James T. Jarder |
@@ -329,6 +329,10 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.1.13. State-changing CLI commands serialize through an exclusive advisory lock on `<workspace>/.jds.lock`; the default wait is 5 seconds with a `JDS_LOCK_TIMEOUT` override, timeout exits 1 with a retry instruction, and readers remain lock-free. (D77)
 3.1.14. When `JDS_AGENT` or `JDS_SESSION` is set, audit records include sanitized `details.harness` and `details.session_id` values; unset variables add nothing. (D79)
 3.1.15. Non-research memory writes redact URL `?token=` values, `JDS_WEB_TOKEN` assignments, bearer/authorization strings, and secret-named environment values before storage. (D80)
+3.1.16. `jds init --refresh-docs` overwrites only workspace runtime docs (`SKILL.md`, `AGENTS.md`, `skill_reference/*.md`) from the installed package without changing vaults, config, handoff, artifacts, or state; `jds check` emits non-fatal stderr warnings on runtime-doc drift while leaving JSON and exit status unchanged. (D82)
+3.1.17. `jds check` scans non-raw memory card fields/bodies and text artifact files for unredacted token-like or secret-like patterns and emits non-fatal stderr warnings naming IDs; JSON output and exit status are unchanged. (D83)
+3.1.18. `jds status` is a read-only orientation summary returning workspace, version, docs drift, handoff summary or error, stale handoff cards, recent audit activity, lock busy state, and viewer status without appending an audit record. (D84)
+3.1.19. `jds serve` writes its startup URL to a mode-0600 runtime status file outside the workspace and removes it on exit; `jds serve --status` reports the running URL when the recorded PID is alive with exit 0 and reports `{"running": false}` with exit 1 otherwise. (D86)
 
 ### 3.2 Vaults, memory records, and cards
 
@@ -394,6 +398,7 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.5.13. `jds verify --raw ID --url URL --quote TEXT` performs the same quote, URL, and raw-snapshot check as `claim add` without writing a memory or an audit record; it exits 0 when the check passes and 1 when it fails. (D24) (D29)
 3.5.14. `jds discover QUERY` runs the configured search-provider chain without fetching candidate pages, returns ranked candidate URLs, and exits 1 when no provider yields a candidate. (D28) (D30)
 3.5.15. `jds ingest` and `jds research` persist one report JSON at `state/reports/rep_<ulid>.json` in the schema of section 2.12 and emit the same document under `--json`; reports are retained until explicit deletion. (D30) (D66)
+3.5.16. `jds claim add` checks existing distilled claims by `(raw_id, normalized quote)`, warns on stderr and returns the existing claim without storing when a duplicate exists, and stores a new claim when `--force` is supplied. (D85)
 
 ### 3.6 Handoff and context discipline
 
@@ -407,6 +412,7 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.6.8. `jds handoff set --expect UPDATED_AT` writes only when the current handoff `updated_at` equals the supplied microsecond-precision value; a mismatch exits 1 without changing `HANDOFF.json`. (D78)
 3.6.9. One active handoff belongs to one workspace and active task; concurrent projects use separate workspaces. (D78)
 3.6.10. `jds resume` warns on stderr when a referenced asserted card is older than 30 days without changing stdout or JSON. (D75)
+3.6.11. `jds resume` warns on stderr when audit records from the last 5 minutes carry a harness/session identity different from current `JDS_AGENT`/`JDS_SESSION` without changing stdout or JSON. (D81)
 
 ### 3.7 Artifacts and experiments
 
@@ -514,8 +520,9 @@ Raw payloads live in the raw vault as content-defined chunks with BLAKE2b-256 di
 The single executable is `jds`. Required commands:
 
 ```text
-jds init
+jds init [--refresh-docs]
 jds check
+jds status
 jds export --out PATH
 jds restore PATH
 jds log [--tail N] [--since ISO] [--actor A] [--action X] [--status S] [--harness H] [--json]
@@ -545,7 +552,7 @@ jds ingest URL...
 jds discover QUERY [--limit N]
 jds research QUERY [--urls URL...] [--candidates FILE] [--limit N]
 jds verify --raw ID --url URL --quote TEXT
-jds claim add --raw ID --url URL --quote TEXT --claim TEXT [--section LOCATOR]
+jds claim add --raw ID --url URL --quote TEXT --claim TEXT [--section LOCATOR] [--force]
 jds audit [--all | --id ID]
 
 jds handoff show
@@ -562,7 +569,7 @@ jds artifact show ID [--version N]
 jds artifact open ID --file PATH [--version N]
 jds artifact run ID [--version N]
 
-jds serve [--host HOST] [--port N]
+jds serve [--host HOST] [--port N] [--status]
 ```
 
 All commands accept `--json`, `--workspace PATH`, and `--config PATH`. `ingest` and `research` persist one report at `state/reports/rep_<ulid>.json` and emit the same document under `--json`; `research` returns exit 0 when a report with candidate entries is produced, even when entries are blocked or failed. `ingest` returns exit 0 when at least one raw snapshot was created or reused, otherwise exit 1. `claim add` returns exit 0 after storing either a verified or unverified distilled record; auditing is a separate gate. `artifact open` writes raw file bytes without `--json` and the envelope from 3.7.5 with `--json`. `serve --json` prints one startup JSON object and no further stdout. `artifact show`, `artifact open`, and `artifact run` default to the latest version.
@@ -689,6 +696,12 @@ Full entries live in `spec/decisions.md`. Index by decision number:
 - D78. `jds handoff set --expect` compare-and-swap guard; one active handoff per workspace.
 - D79. Audit harness/session identity env fields and `jds log` filters.
 - D80. Memory writes redact viewer tokens and secret-like values.
+- D81. `jds resume` warns on recent activity from a different harness/session identity.
+- D82. `jds init --refresh-docs` refreshes runtime docs only; `jds check` warns on docs drift.
+- D83. `jds check` warns on unredacted secret patterns in memory cards and artifact text.
+- D84. `jds status` read-only orientation summary.
+- D85. `jds claim add` duplicate advisory with `--force` override.
+- D86. `jds serve --status` runtime status file outside workspace.
 
 ## 7. Acceptance Criteria
 
@@ -866,6 +879,16 @@ Each criterion is a single testable claim. All criteria apply in Stage 7 accepta
 - AC-150. `jds memory list --stale-days 30` returns nothing after `jds memory confirm` refreshes an old asserted card. (D75) (D76)
 - AC-151. `jds log --since` exits 2 for an invalid timestamp. (D79)
 - AC-152. A memory add redacts a `?token=` URL parameter before storage. (D80)
+- AC-153. `jds resume` emits a recent-activity warning for a different harness identity. (D81)
+- AC-154. `jds check` emits a docs-drift warning for modified workspace docs. (D82)
+- AC-155. `jds init --refresh-docs` restores runtime docs without changing handoff or vault bytes. (D82)
+- AC-156. `jds check` warns on stderr for an unredacted token in a memory card body. (D83)
+- AC-157. `jds status --json` appends no audit record. (D84)
+- AC-162. `jds status --json` includes the current handoff task. (D84)
+- AC-158. `jds claim add` returns the existing claim for a duplicate `(raw_id, quote)`. (D85)
+- AC-159. `jds claim add --force` stores a duplicate claim. (D85)
+- AC-160. `jds serve --status` reports the URL of a live viewer. (D86)
+- AC-161. `jds serve --status` exits 1 when no viewer is running. (D86)
 
 ## 8. Performance Targets
 

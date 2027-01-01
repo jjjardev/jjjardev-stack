@@ -21,6 +21,7 @@ from .config import Config
 from .errors import StackError, UsageError
 from .ids import valid_id
 from .memory import get_memory
+from .models import now_iso
 from .vaults import VaultStore
 
 COOKIE_NAME = "jds_web"
@@ -850,6 +851,98 @@ def make_handler(config: Config, token: str):
     return Handler
 
 
+def _runtime_status_path(config: Config):
+    import hashlib
+    import tempfile
+    from pathlib import Path
+
+    base_raw = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+    base = (
+        Path(base_raw)
+        if base_raw
+        else Path(tempfile.gettempdir()) / f"jds-{getattr(os, 'getuid', lambda: 0)()}"
+    )
+    digest = hashlib.sha256(str(config.root.resolve()).encode("utf-8")).hexdigest()[:16]
+    return base / "jds" / f"serve-{digest}.json"
+
+
+def _write_runtime_status(config: Config, *, url: str, host: str, port: int) -> None:
+    import json as _json
+    import tempfile as _tempfile
+    from pathlib import Path
+
+    path = _runtime_status_path(config)
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:
+            path.parent.chmod(0o700)
+        except OSError:
+            pass
+        record = {
+            "pid": os.getpid(),
+            "url": url,
+            "host": host,
+            "port": int(port),
+            "workspace": str(config.root.resolve()),
+            "started_at": now_iso(),
+        }
+        fd, tmp_name = _tempfile.mkstemp(
+            dir=str(path.parent), prefix=".serve-", suffix=".tmp"
+        )
+        try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                _json.dump(record, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+            os.replace(tmp_name, path)
+            Path(path).chmod(0o600)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+    except OSError:
+        pass
+
+
+def _remove_runtime_status(config: Config) -> None:
+    try:
+        _runtime_status_path(config).unlink()
+    except OSError:
+        pass
+
+
+def read_serve_status(config: Config) -> dict:
+    """Return running viewer status from the 0600 runtime file outside workspace."""
+    import json as _json
+
+    path = _runtime_status_path(config)
+    if not path.is_file():
+        return {"running": False}
+    try:
+        record = _json.loads(path.read_text(encoding="utf-8"))
+        pid = int(record.get("pid"))
+    except (OSError, ValueError, TypeError):
+        return {"running": False}
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        return {"running": False}
+    return {
+        "running": True,
+        "url": record.get("url"),
+        "host": record.get("host"),
+        "port": record.get("port"),
+        "pid": pid,
+        "workspace": record.get("workspace"),
+    }
+
+
 def serve(
     config: Config,
     *,
@@ -885,6 +978,7 @@ def serve(
         raise UsageError(f"cannot bind {bind_host}:{base_port}: {last_exc}")
     url = f"http://{bind_host}:{chosen_port}/?token={quote(token, safe='')}"
     startup = {"url": url, "host": bind_host, "port": chosen_port}
+    _write_runtime_status(config, url=url, host=bind_host, port=chosen_port)
     if json_startup:
         import sys
 
@@ -901,5 +995,6 @@ def serve(
     except KeyboardInterrupt:
         pass
     finally:
+        _remove_runtime_status(config)
         server.server_close()
     return 0

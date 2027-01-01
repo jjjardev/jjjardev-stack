@@ -218,6 +218,41 @@ def sanitize_environment(env: dict[str, str] | None = None) -> dict[str, str]:
     return out
 
 
+_SECRET_SCAN_PATTERNS = (
+    (
+        "token URL parameter",
+        re.compile(r"(?i)[?&]token=(?!\[REDACTED\])[A-Za-z0-9._~%+-]{8,}"),
+    ),
+    (
+        "JDS_WEB_TOKEN assignment",
+        re.compile(r"(?i)\bJDS_WEB_TOKEN\s*[:=]\s*(?!\[REDACTED\])\S+"),
+    ),
+    (
+        "bearer token",
+        re.compile(r"(?i)\bbearer\s+(?!\[REDACTED\])[A-Za-z0-9._~+/=-]{8,}"),
+    ),
+    (
+        "authorization value",
+        re.compile(r"(?i)\bauthorization\s*[:=]\s*(?!\[REDACTED\])\S+"),
+    ),
+    ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}")),
+    ("API key", re.compile(r"\bsk-[A-Za-z0-9]{20,}")),
+    ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("private key", re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----")),
+)
+
+
+def secret_scan_hits(text: str) -> list[str]:
+    """Return labels of unredacted secret-like patterns found in text."""
+    if not text:
+        return []
+    hits: list[str] = []
+    for label, pattern in _SECRET_SCAN_PATTERNS:
+        if pattern.search(text):
+            hits.append(label)
+    return hits
+
+
 def redact_text(text: str, env: dict[str, str] | None = None) -> str:
     if not text:
         return text

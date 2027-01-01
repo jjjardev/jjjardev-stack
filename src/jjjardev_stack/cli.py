@@ -15,11 +15,13 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .audit import append_audit, read_audit
+from .audit import append_audit, read_audit, recent_other_activity
 from .config import Config, default_toml, load_config
+from .docs import docs_drift_warnings, refresh_workspace_docs
 from .errors import DomainError, StackError, UsageError
 from .lock import workspace_lock
 from .models import now_iso, parse_iso
+from .security import secret_scan_hits
 from .vaults import VaultStore
 
 _ASSERTED_REVIEW_DAYS = 30
@@ -90,8 +92,14 @@ def _build_parser() -> _Parser:
     p.add_argument("--config", metavar="PATH", help="config file path override")
     sub = p.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
-    sub.add_parser("init", help="initialize a workspace")
+    init = sub.add_parser("init", help="initialize a workspace")
+    init.add_argument(
+        "--refresh-docs",
+        action="store_true",
+        help="overwrite workspace SKILL.md, AGENTS.md, and skill_reference from installed jds without changing state",
+    )
     sub.add_parser("check", help="verify storage, artifacts, and handoff")
+    sub.add_parser("status", help="read-only workspace orientation summary")
 
     exp = sub.add_parser("export", help="export workspace archive")
     exp.add_argument("--out", required=True)
@@ -233,6 +241,11 @@ def _build_parser() -> _Parser:
     cadd.add_argument("--quote", required=True)
     cadd.add_argument("--claim", required=True)
     cadd.add_argument("--section", default=None)
+    cadd.add_argument(
+        "--force",
+        action="store_true",
+        help="store a claim even when the same raw ID and normalized quote already exist",
+    )
     aud = sub.add_parser("audit", help="recheck distilled claims (default: all)")
     grp = aud.add_mutually_exclusive_group()
     grp.add_argument("--all", action="store_true")
@@ -288,6 +301,11 @@ def _build_parser() -> _Parser:
     sv = sub.add_parser("serve", help="start the local read-only viewer")
     sv.add_argument("--host", default=None)
     sv.add_argument("--port", type=int, default=None)
+    sv.add_argument(
+        "--status",
+        action="store_true",
+        help="print the running viewer URL from the 0600 runtime status file",
+    )
     _add_global_help(p)
     return p
 
@@ -516,6 +534,54 @@ def _human(data: Any) -> str:
             return "\n".join(_human_artifact_summary(item) for item in data)
         return "\n".join(_human(item) for item in data)
     if isinstance(data, dict):
+        if "running" in data and "workspace" not in data:
+            if not data.get("running"):
+                return "running: false"
+            lines = ["running: true"]
+            for key in ("url", "host", "port", "pid", "workspace"):
+                if data.get(key) is not None:
+                    lines.append(f"{key}: {data[key]}")
+            return "\n".join(lines)
+        if (
+            "workspace" in data
+            and "version" in data
+            and "docs" in data
+            and "handoff" in data
+        ):
+            lines = [
+                f"workspace: {data.get('workspace')}",
+                f"version: {data.get('version')}",
+            ]
+            docs = data.get("docs") or {}
+            lines.append(f"docs_version: {docs.get('version')}")
+            for warning in docs.get("drift") or []:
+                lines.append(f"docs_drift: {warning}")
+            handoff_summary = data.get("handoff")
+            if handoff_summary:
+                lines.append(f"handoff_task: {handoff_summary.get('task')}")
+                lines.append(f"handoff_updated_at: {handoff_summary.get('updated_at')}")
+            if data.get("handoff_error"):
+                lines.append(f"handoff_error: {data['handoff_error']}")
+            stale = data.get("stale_handoff_cards") or []
+            if stale:
+                lines.append(f"stale_handoff_cards: {', '.join(stale)}")
+            lines.append(f"lock_busy: {str(bool(data.get('lock_busy'))).lower()}")
+            viewer = data.get("viewer") or {}
+            lines.append(f"viewer_running: {str(bool(viewer.get('running'))).lower()}")
+            for record in data.get("recent_activity") or []:
+                bits = [
+                    str(record.get(key))
+                    for key in (
+                        "timestamp",
+                        "action",
+                        "harness",
+                        "session_id",
+                        "target_ids",
+                    )
+                    if record.get(key)
+                ]
+                lines.append("recent: " + " · ".join(bits))
+            return "\n".join(lines)
         if (
             "handoff" in data
             and "cards" in data
@@ -683,7 +749,9 @@ def _parse_memory_specs(items: list[str]) -> list[tuple[str, str]]:
     return out
 
 
-def _workspace_for_init(config: Config) -> dict[str, Any]:
+def _workspace_for_init(
+    config: Config, *, refresh_docs: bool = False
+) -> dict[str, Any]:
     root = config.root
     root.mkdir(parents=True, exist_ok=True)
     if not config.config_path.exists():
@@ -696,28 +764,32 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
         audit_path.touch()
     artifacts_dir = root / "artifacts"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
-    docs_root = Path(__file__).resolve().parent / "runtime_docs"
-    if not docs_root.is_dir():
-        docs_root = Path(__file__).resolve().parents[2]
-        docs_map = {"SKILL.md": "SKILL.md", "AGENTS.md": "AGENTS.md"}
+    refreshed: list[str] = []
+    if refresh_docs:
+        refreshed = list(refresh_workspace_docs(root)["updated"])
     else:
-        docs_map = {"skill_doc.md": "SKILL.md", "agents_doc.md": "AGENTS.md"}
-    for src_name, dst_name in docs_map.items():
-        src, dst = docs_root / src_name, root / dst_name
-        if src.is_file() and not dst.exists():
-            shutil.copyfile(src, dst)
-    refs_root = (
-        (docs_root / "references")
-        if (docs_root / "references").is_dir()
-        else (docs_root / "skill_reference")
-    )
-    dst_ref = root / "skill_reference"
-    if refs_root.is_dir():
-        dst_ref.mkdir(parents=True, exist_ok=True)
-        for src in refs_root.glob("*.md"):
-            dst = dst_ref / src.name
-            if not dst.exists():
+        docs_root = Path(__file__).resolve().parent / "runtime_docs"
+        if not docs_root.is_dir():
+            docs_root = Path(__file__).resolve().parents[2]
+            docs_map = {"SKILL.md": "SKILL.md", "AGENTS.md": "AGENTS.md"}
+        else:
+            docs_map = {"skill_doc.md": "SKILL.md", "agents_doc.md": "AGENTS.md"}
+        for src_name, dst_name in docs_map.items():
+            src, dst = docs_root / src_name, root / dst_name
+            if src.is_file() and not dst.exists():
                 shutil.copyfile(src, dst)
+        refs_root = (
+            (docs_root / "references")
+            if (docs_root / "references").is_dir()
+            else (docs_root / "skill_reference")
+        )
+        dst_ref = root / "skill_reference"
+        if refs_root.is_dir():
+            dst_ref.mkdir(parents=True, exist_ok=True)
+            for src in refs_root.glob("*.md"):
+                dst = dst_ref / src.name
+                if not dst.exists():
+                    shutil.copyfile(src, dst)
     handoff_path = root / "HANDOFF.json"
     if not handoff_path.exists():
         record = {
@@ -730,7 +802,10 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
         handoff_path.write_text(
             json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-    return {"workspace": str(root), "initialized": True}
+    result: dict[str, Any] = {"workspace": str(root), "initialized": True}
+    if refresh_docs:
+        result["docs_refreshed"] = refreshed
+    return result
 
 
 def _check_artifacts(store: VaultStore) -> list[str]:
@@ -767,6 +842,67 @@ def _check_artifacts(store: VaultStore) -> list[str]:
     return defects
 
 
+def _check_warnings(config: Config, store: VaultStore) -> list[str]:
+    warnings = docs_drift_warnings(config.root)
+    for vault in ("short_term", "long_term", "temporary", "distilled"):
+        rows = store.conn.execute(
+            f"SELECT id, headline, abstract, body FROM {vault}.memories"
+        ).fetchall()
+        for row in rows:
+            text = " ".join(
+                str(row[key] or "") for key in ("headline", "abstract", "body")
+            )
+            hits = secret_scan_hits(text)
+            if hits:
+                warnings.append(
+                    f"possible secret in memory {row['id']}: "
+                    + ", ".join(sorted(set(hits)))
+                    + "; rotate the token and remove the content"
+                )
+    art_root = config.artifacts_dir
+    text_suffixes = {
+        ".md",
+        ".markdown",
+        ".txt",
+        ".json",
+        ".csv",
+        ".tsv",
+        ".html",
+        ".htm",
+        ".svg",
+        ".js",
+        ".css",
+        ".py",
+    }
+    if art_root.is_dir():
+        for art_dir in sorted(art_root.glob("art_*")):
+            manifest_path = art_dir / "manifest.json"
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            for version in manifest.get("versions") or []:
+                vnum = version.get("version")
+                for item in version.get("files") or []:
+                    rel = str(item.get("path", ""))
+                    if Path(rel).suffix.lower() not in text_suffixes:
+                        continue
+                    file_path = art_dir / "versions" / str(vnum) / "files" / rel
+                    try:
+                        text = file_path.read_text(encoding="utf-8", errors="replace")[
+                            :2_000_000
+                        ]
+                    except OSError:
+                        continue
+                    hits = secret_scan_hits(text)
+                    if hits:
+                        warnings.append(
+                            f"possible secret in artifact {art_dir.name} v{vnum} "
+                            f"{rel}: {', '.join(sorted(set(hits)))}; rotate and remove content"
+                        )
+    return warnings
+
+
 def _require_initialized(config: Config) -> None:
     root = config.root
     vaults = [
@@ -787,7 +923,12 @@ def _dispatch(
     as_json = bool(global_opts["json"])
     cmd = args.command
     if cmd == "init":
-        _emit(_workspace_for_init(config), as_json)
+        _emit(
+            _workspace_for_init(
+                config, refresh_docs=bool(getattr(args, "refresh_docs", False))
+            ),
+            as_json,
+        )
         return 0
     if cmd == "restore":
         from . import backup
@@ -799,6 +940,10 @@ def _dispatch(
     if cmd == "serve":
         from . import webapp
 
+        if getattr(args, "status", False):
+            result = webapp.read_serve_status(config)
+            _emit(result, as_json)
+            return 0 if result.get("running") else 1
         return webapp.serve(
             config, host=args.host, port=args.port, json_startup=as_json
         )
@@ -823,8 +968,15 @@ def _dispatch(
             else:
                 defects.append("handoff: missing HANDOFF.json")
             result = {"ok": not defects, "defects": defects}
+            for warning in _check_warnings(config, store):
+                sys.stderr.write(f"warning: {warning}\n")
             _emit(result, as_json)
             return 0 if not defects else 1
+        if cmd == "status":
+            from . import status
+
+            _emit(status.build_status(config, store), as_json)
+            return 0
         if cmd == "log":
             if args.tail is not None and args.tail < 0:
                 raise UsageError("--tail must be a non-negative integer")
@@ -1040,9 +1192,24 @@ def _dispatch(
         if cmd == "claim":
             from . import memory
 
-            record = research.add_claim(
-                store, args.raw, args.url, args.quote, args.claim, section=args.section
-            )
+            record = None
+            if not getattr(args, "force", False):
+                duplicate = research.find_duplicate_claim(store, args.raw, args.quote)
+                if duplicate is not None:
+                    sys.stderr.write(
+                        f"warning: duplicate claim already exists: {duplicate['id']}; "
+                        "use --force to add another\n"
+                    )
+                    record = duplicate
+            if record is None:
+                record = research.add_claim(
+                    store,
+                    args.raw,
+                    args.url,
+                    args.quote,
+                    args.claim,
+                    section=args.section,
+                )
             card = memory.get_memory(store, record["id"])
             for extra in (
                 "raw_id",
@@ -1119,6 +1286,21 @@ def _dispatch(
                     f"warning: {len(stale)} asserted handoff card(s) older than "
                     f"{_ASSERTED_REVIEW_DAYS} days need re-check: {refs}; "
                     "run: jds memory list --stale-days 30\n"
+                )
+            others = recent_other_activity(config.root)
+            if others:
+                latest = others[-1]
+                details = latest.get("details") or {}
+                label_parts = []
+                if details.get("harness"):
+                    label_parts.append(f"harness={details['harness']}")
+                if details.get("session_id"):
+                    label_parts.append(f"session={details['session_id']}")
+                identity = " ".join(label_parts) or "another session"
+                sys.stderr.write(
+                    f"warning: recent activity by {identity} at "
+                    f"{latest.get('timestamp')} ({latest.get('action')}); "
+                    "check the handoff before writing\n"
                 )
             _emit(result, as_json)
             return 0
@@ -1200,7 +1382,15 @@ def _dispatch(
 
 
 def _is_read_only_command(args: argparse.Namespace) -> bool:
-    if args.command in {"check", "log", "export", "resume", "verify", "links"}:
+    if args.command in {
+        "check",
+        "status",
+        "log",
+        "export",
+        "resume",
+        "verify",
+        "links",
+    }:
         return True
     if args.command == "memory" and getattr(args, "memory_command", None) in {
         "show",

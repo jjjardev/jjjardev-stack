@@ -66,7 +66,7 @@ This installs the `jjjardev_stack` package and the `jds` console script. On Wind
 
 ```bash
 python3 -m pip wheel . --no-deps -w dist
-python3 -m pip install dist/jjjardev_stack-0.1.4-py3-none-any.whl
+python3 -m pip install dist/jjjardev_stack-0.1.5-py3-none-any.whl
 ```
 
 If you prefer not to activate the environment, replace `jds` in the examples below with `python3 -m jjjardev_stack`.
@@ -328,15 +328,16 @@ jds --workspace "$HOME/jds-restore" check --json
 
 ```bash
 jds --help
-jds init
+jds init [--refresh-docs]
 jds check
+jds status
 jds memory add short_term --headline "Example" --abstract "Example memory" --body "Full text"
 jds memory list --limit 20
 jds memory list --all            # include promoted/archived/superseded history
 jds memory list --stale-days 30  # asserted cards due for a freshness check
 jds memory show ID --body
 jds search QUERY
-jds claim add --raw ID --url URL --quote "Verbatim quote" --claim "Atomic claim"
+jds claim add --raw ID --url URL --quote "Verbatim quote" --claim "Atomic claim" [--force]
 jds audit
 jds memory confirm ID
 jds handoff set --task "Task" --memory ID:"Reason" --expect UPDATED_AT
@@ -346,6 +347,7 @@ jds artifact create --type html --title "Report" --file index.html
 jds artifact list
 jds artifact open ARTIFACT_ID --file index.html --json
 jds serve
+jds serve --status
 ```
 
 Use `jds <command> --help` for flags. Every command accepts `--json`, `--workspace PATH`, and `--config PATH`; exact flags and exit codes are in [skill_reference/cli.md](skill_reference/cli.md).
@@ -465,9 +467,9 @@ ruff format --check src tests
 
 Latest verified evidence for this repository:
 
-- **214 tests collected** (optional extras tests skip unless extras are installed; the CI extras job installs and exercises them); `ruff check` and `ruff format --check` clean; bytecode compile clean.
-- **Frozen contract:** revision 6 — 80 decisions, 0 open; 152 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` and `spec-diff.py --strict` PASS.
-- **Acceptance coverage:** 152/152 criteria accounted by `ac-runner.py coverage`.
+- **221 tests collected** (optional extras tests skip unless extras are installed; the CI extras job installs and exercises them); `ruff check` and `ruff format --check` clean; bytecode compile clean.
+- **Frozen contract:** revision 7 — 86 decisions, 0 open; 162 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` and `spec-diff.py --strict` PASS.
+- **Acceptance coverage:** 162/162 criteria accounted by `ac-runner.py coverage`.
 - **Browser:** 24/24 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout (including wrapped experiment checksums), theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
 - **Performance:** search p95 374.6 ms on 10,000 cards with 50,000 edges; gallery p95 42.9 ms on 500 artifacts; `jds check` 0.46 s on the 10k/50k fixture.
 - **Fresh-subagent resume acceptance:** PASS.

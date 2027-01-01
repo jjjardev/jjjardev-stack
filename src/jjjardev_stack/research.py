@@ -1442,6 +1442,27 @@ def verify_claim(
     return {"verified": verified, "reason": None if verified else reason}
 
 
+def find_duplicate_claim(
+    store: VaultStore, raw_id: str, quote: str
+) -> dict[str, Any] | None:
+    """Return an existing distilled claim with the same raw ID and normalized quote."""
+    if not isinstance(raw_id, str) or not isinstance(quote, str):
+        return None
+    normalized = _collapse(quote)
+    rows = store.conn.execute(
+        "SELECT memory_id FROM distilled.distilled_claims WHERE raw_id=? ORDER BY memory_id",
+        (raw_id,),
+    ).fetchall()
+    for row in rows:
+        record = store.get_memory("distilled", row["memory_id"])
+        if (
+            record is not None
+            and _collapse(str(record.get("quote") or "")) == normalized
+        ):
+            return record
+    return None
+
+
 def add_claim(
     store: VaultStore,
     raw_id: str,

@@ -55,6 +55,48 @@ def append_audit(
     return record
 
 
+def recent_other_activity(
+    workspace: Path,
+    *,
+    window_seconds: int = 300,
+    now=None,
+) -> list[dict]:
+    """Return recent audit records carrying a harness/session identity.
+
+    An identity equal to the current JDS_AGENT/JDS_SESSION environment is
+    excluded so a single harness does not warn on its own work.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    current_harness = _clean_identity(os.environ.get("JDS_AGENT", ""))
+    current_session = _clean_identity(os.environ.get("JDS_SESSION", ""))
+    now_dt = now or datetime.now(UTC)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=UTC)
+    cutoff = now_dt - timedelta(seconds=window_seconds)
+    found: list[dict] = []
+    for record in read_audit(workspace):
+        try:
+            ts = parse_iso(str(record.get("timestamp", "")))
+        except (TypeError, ValueError):
+            continue
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=UTC)
+        if ts < cutoff:
+            continue
+        details = record.get("details") or {}
+        harness = str(details.get("harness", "")).strip()
+        session = str(details.get("session_id", "")).strip()
+        if not harness and not session:
+            continue
+        if harness == current_harness and (
+            session == current_session or (not current_session and not session)
+        ):
+            continue
+        found.append(record)
+    return found
+
+
 def read_audit(
     workspace: Path,
     *,
