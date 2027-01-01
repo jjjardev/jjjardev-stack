@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jjjardev-stack"
+version = "0.1.0"
+description = "Local-first verified memory, research, handoff, and artifact system"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Jessie James T. Jarder"}]
+dependencies = []
+
+[project.optional-dependencies]
+dense = ["fastembed>=0.3"]
+documents = ["pymupdf>=1.24", "python-docx>=1.1", "ebooklib>=0.18"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+jds = "jjjardev_stack.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jjjardev_stack = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

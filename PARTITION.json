@@ -1,0 +1,96 @@
+{
+  "tool": "tam-partition/1",
+  "lane": "greenfield",
+  "subagents": [
+    {
+      "id": "A",
+      "module": "graph and retrieval",
+      "write_scope": [
+        "src/jjjardev_stack/graph.py",
+        "src/jjjardev_stack/retrieval.py",
+        "tests/test_graph_retrieval.py"
+      ],
+      "interfaces": [
+        "src/jjjardev_stack/vaults.py::VaultStore",
+        "src/jjjardev_stack/models.py::card_from_memory",
+        "src/jjjardev_stack/models.py::now_iso",
+        "src/jjjardev_stack/audit.py::append_audit",
+        "src/jjjardev_stack/graph.py::add_edge",
+        "src/jjjardev_stack/graph.py::activate"
+      ]
+    },
+    {
+      "id": "B",
+      "module": "memory lifecycle and handoff",
+      "write_scope": [
+        "src/jjjardev_stack/memory.py",
+        "src/jjjardev_stack/handoff.py",
+        "tests/test_memory_handoff.py"
+      ],
+      "interfaces": [
+        "src/jjjardev_stack/vaults.py::VaultStore",
+        "src/jjjardev_stack/models.py::validate_card_fields",
+        "src/jjjardev_stack/models.py::normalize_tags",
+        "src/jjjardev_stack/models.py::now_iso",
+        "src/jjjardev_stack/models.py::card_from_memory",
+        "src/jjjardev_stack/graph.py::add_edge",
+        "src/jjjardev_stack/graph.py::link_count",
+        "src/jjjardev_stack/audit.py::append_audit",
+        "src/jjjardev_stack/memory.py::get_memory"
+      ]
+    },
+    {
+      "id": "C",
+      "module": "artifact store and viewer assets",
+      "write_scope": [
+        "src/jjjardev_stack/artifacts.py",
+        "src/jjjardev_stack/static/style.css",
+        "src/jjjardev_stack/static/app.js",
+        "tests/test_artifacts.py"
+      ],
+      "interfaces": [
+        "src/jjjardev_stack/vaults.py::VaultStore",
+        "src/jjjardev_stack/ids.py::new_id",
+        "src/jjjardev_stack/models.py::now_iso",
+        "src/jjjardev_stack/errors.py::UsageError",
+        "src/jjjardev_stack/errors.py::DomainError"
+      ]
+    },
+    {
+      "id": "D",
+      "module": "research, verification, reports",
+      "write_scope": [
+        "src/jjjardev_stack/research.py",
+        "tests/test_research.py"
+      ],
+      "interfaces": [
+        "src/jjjardev_stack/vaults.py::VaultStore",
+        "src/jjjardev_stack/security.py::guarded_fetch",
+        "src/jjjardev_stack/security.py::check_url_safety",
+        "src/jjjardev_stack/security.py::validate_http_url",
+        "src/jjjardev_stack/security.py::redact_text",
+        "src/jjjardev_stack/models.py::validate_card_fields",
+        "src/jjjardev_stack/models.py::now_iso",
+        "src/jjjardev_stack/audit.py::append_audit",
+        "src/jjjardev_stack/plugins.py::get_plugin",
+        "src/jjjardev_stack/ids.py::new_id",
+        "src/jjjardev_stack/errors.py::BlockedError",
+        "src/jjjardev_stack/errors.py::DomainError",
+        "src/jjjardev_stack/errors.py::UsageError"
+      ]
+    },
+    {
+      "id": "E",
+      "module": "harness documentation and skill references",
+      "write_scope": [
+        "SKILL.md",
+        "README.md",
+        "skill_reference/**"
+      ],
+      "interfaces": [
+        "spec/spec.md",
+        "src/jjjardev_stack/cli.py::main"
+      ]
+    }
+  ]
+}
