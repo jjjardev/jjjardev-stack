@@ -50,7 +50,7 @@ Receipt: `evidence/stage7/perf-receipt.json`
 
 ## Packaging evidence
 
-- Final wheel build: `jjjardev_stack-0.1.0-py3-none-any.whl` (146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`).
+- Final wheel build (final review sweep): `jjjardev_stack-0.1.0-py3-none-any.whl` (147,772 bytes, sha256 `8fe635f39416042f87b639c0f922b8cd6b227aef0e9eb132d833efb77f88df9d`); clean-venv install + `jds init`/`jds check` PASS; packaged runtime docs include automatic skill startup.
 - Clean venv install + `jds init` + `jds check` + human memory add/list PASS; installed wheel includes updated `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/*` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
 
 ## Fresh-user acceptance round (2027-01-01)
@@ -84,11 +84,15 @@ A second clean clone (`34c18ca`) with an isolated virtualenv was retested by fiv
 - **Chat-first setup:** the README now leads with copy-paste prompts for the user's AI harness, with the verified shell procedure below as the Harness runbook. A fresh subagent acting as the harness received only the README prompt and completed the entire setup and demo with **no terminal commands from the user**; all steps passed and the repository remained clean.
 - **Final core/research lane:** passed with branches for memory lifecycle, graph, consolidate/archive/supersede, cleanup, research/claims/audit, long-term facts, handoff, log, export/restore, and error paths. Findings fixed in `c039c1a`: `discover` now relevance-checks provider results and skips unrelated Bing output (exits 1 honestly when providers are blocked instead of returning misleading URLs); explicit missing `--config` exits 2; `claim add` returns a card without body/internal fields; Markdown unsafe-link edge case tidied. Fresh-session resume of the final handoff passed using cards only.
 - **Final artifacts/viewer lane:** 0 product failures; independent Playwright suite 54/54 checks covering all artifact types, versions, source statuses, human output, experiment input copy/output checksum, secret redaction, token/auth/invalid-token cases, sandbox/CSP, attachment-only downloads, audit filters, themes, skip-link focus, method 405s, traversal 404s, and 360px wrapping. Repo browser evidence remains 24/24 and webtap 10/10.
-- **Final wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`.
+- **Final wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 147,772 bytes, sha256 `8fe635f39416042f87b639c0f922b8cd6b227aef0e9eb132d833efb77f88df9d`.
 
 ## Automatic skill activation test (2027-01-01)
 
 A fresh clean clone with no global `jds` was given to a subagent acting as a harness after the user cast the `jjjardev-stack` skill with a real task. Following `SKILL.md`/`AGENTS.md`'s **Automatic startup on skill load**, it created `.venv`, installed the package (`jds 0.1.0`), initialized the repository workspace idempotently, ran `jds check` clean, resumed the seeded handoff, stored the requested short-term memory, set and validated the handoff, and reported readiness without any terminal commands from the user. Generated runtime docs include the automatic startup instructions; `tests/test_audit_fixes.py::test_init_runtime_docs_are_self_contained` asserts this.
+
+## Final review sweep (2027-01-01)
+
+Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-ac`), spec-diff (`--strict`), audit gate-check, AC coverage, ruff lint/format, compileall, 193 tests, Playwright 24/24, Webtap 10/10, secret-pattern scan, README structure/link validation, clean wheel build/install with automatic-startup runtime docs, and process/port cleanup. All passed; working tree clean after the sweep documentation commit.
 
 ## Honest open loops
 
