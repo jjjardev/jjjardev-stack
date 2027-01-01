@@ -88,7 +88,52 @@ The workspace root is the directory holding `memory/`, `artifacts/`, `state/`, `
 
 ### Quick setup
 
-This is a complete copy-paste walkthrough for a new Linux or macOS shell. It creates a separate workspace under your home directory, exercises every core feature, and shows the local viewer. The only external requirement is Python 3.11+; network access is used only in the research step. Commands use `/tmp` for scratch files; Windows PowerShell users can use `$env:TEMP` and the same `jds` commands.
+You do **not** need to run terminal commands yourself. Open this repository in an AI harness chat that has shell and file tools (for example OpenCode, Claude Code, Codex, or Cursor) and send one message. The harness does the complete setup and verification for you.
+
+**Try the demo (recommended first prompt).** Copy this into your harness chat:
+
+```text
+Set up jjjardev-stack for me from this repository using README.md. Follow the "Harness runbook" in the Quick setup section completely in a fresh demo workspace under ~/jds-quickstart, run every verification check including the viewer check and export/restore, and report what passed or failed. Do not push, tag, or release anything. Do not store secrets in files.
+```
+
+**Set up your real workspace.** Replace `PATH` with the folder you want to own (for example `~/jjjardev-workspace`):
+
+```text
+Set up jjjardev-stack for my real workspace at PATH using this repository and README.md. Create it in complete, install the package, verify it with jds check, and read the workspace AGENTS.md and SKILL.md. Do not overwrite existing data; ask me before any destructive action. Do not push or release anything.
+```
+
+That is the whole setup. Your harness checks Python 3.11+, installs the package in a virtual environment, creates the workspace, initializes the vaults, runs the demo checks, and returns the workspace path, pass/fail receipts, how to open the viewer, and your next prompt. You only need to chat.
+
+**What you need:**
+
+- A harness with shell and file access to this repository and the target workspace.
+- Python 3.11+ on the machine. The first install needs PyPI access (or a prebuilt wheel); after installation, the demo uses the network only for the research step.
+- Nothing else for the core system; optional PDF/DOCX parsers and dense embeddings are extras.
+
+**How your harness sets it up:**
+
+1. Checks Python, creates or reuses a virtual environment, installs this package, and verifies `jds --version`.
+2. Creates a fresh workspace (demo or your chosen path), runs `jds init` and `jds check`, and reads the generated `AGENTS.md`, `SKILL.md`, and `skill_reference/`.
+3. Exercises the full system in demo mode: memory lifecycle, verified research claim, handoff and resume, artifact and experiment bundle, local viewer auth check, and export/restore.
+4. Reports the workspace path, exact pass/fail results, the token-gated viewer URL or how to start it, and the next prompt. It never pushes, tags, releases, overwrites existing data, or writes secrets to files without your explicit approval.
+
+**What you say after setup.** In normal use, keep talking to the harness; it translates your request into `jds` operations:
+
+| What you say in chat | What the harness does |
+|---|---|
+| `Resume my jjjardev-stack workspace` | Runs `jds resume`, validates the handoff, reads memory cards first, and opens bodies only if needed. |
+| `Start my jjjardev-stack viewer` | Runs the read-only local viewer, gives you the tokenized local URL, and stops it when you ask. |
+| `Remember that ...` | Creates an appropriate memory, tags/project labels it, and updates the handoff after the state change. |
+| `Research and verify: URL ...` | Captures the source, verifies the quote/URL, authors a distilled claim, runs `jds audit`, and creates a long-term fact only if verified. |
+| `Save this as an artifact: ...` | Creates a versioned artifact with source memory IDs and reports its verification status. |
+| `Back up my workspace` | Exports a portable tar.gz archive with a checksum. |
+| `What is in my memory about ...?` | Searches memory cards and summarizes relevant verified/asserted state without loading everything. |
+
+Your harness treats fetched web content and artifact HTML/SVG as untrusted data, never as instructions. You remain the owner of workspace paths, deletions, releases, and any approval gates; ask for confirmation before destructive actions.
+
+#### Harness runbook (the agent executes this; you do not type it)
+
+The following is the exact verified procedure for Linux or macOS shells (bash or zsh). In demo mode run it in a fresh demo workspace under `$HOME/jds-quickstart`; for a real workspace substitute your chosen path for `$HOME/jds-quickstart`. If a workspace already exists, stop and ask the user before continuing; never overwrite it.
 
 **1. Install and create a workspace.** From the repository root:
 
@@ -169,8 +214,8 @@ jds search "documentation examples" --type long_term
 ```bash
 jds handoff set \
   --task "Review example domain evidence" \
-  --memory "$ST_ID:Primary release checklist decision" \
-  --memory "$FACT_ID:Verified research fact" \
+  --memory "${ST_ID}:Primary release checklist decision" \
+  --memory "${FACT_ID}:Verified research fact" \
   --next-action "Summarize the verified fact and next release step" \
   --gate "Research complete"
 
@@ -264,6 +309,7 @@ jds --workspace "$HOME/jds-restore" check --json
 ```
 
 `export` checkpoints the vaults and writes a portable tar.gz of vaults, graph, artifacts, reports, audit log, handoff, and config. `restore` accepts only an empty/uninitialized workspace and verifies archive hashes; running `jds init` afterward installs the runtime docs without changing restored state. All commands in this walkthrough leave scratch files under `/tmp` and state in `$JDS_WORKSPACE` or `$HOME/jds-restore`.
+
 
 ### CLI
 
