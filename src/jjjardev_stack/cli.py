@@ -24,7 +24,7 @@ from . import (
     retrieval,
     webapp,
 )
-from .audit import read_audit
+from .audit import append_audit, read_audit
 from .config import Config, default_toml, load_config
 from .errors import StackError, UsageError
 from .models import now_iso
@@ -68,7 +68,10 @@ def _preprocess(argv: list[str]) -> tuple[list[str], dict[str, Any]]:
 
 
 def _build_parser() -> _Parser:
-    p = _Parser(prog="jds", description="jjjardev-stack: local-first verified memory, research, handoff, and artifacts")
+    p = _Parser(
+        prog="jds",
+        description="jjjardev-stack: local-first verified memory, research, handoff, and artifacts",
+    )
     p.add_argument("--version", action="version", version=f"jds {__version__}")
     sub = p.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
@@ -102,7 +105,12 @@ def _build_parser() -> _Parser:
     mshow.add_argument("id")
     mshow.add_argument("--body", action="store_true")
     mlist = msub.add_parser("list")
-    mlist.add_argument("--type", dest="type", choices=["raw", "distilled", "short_term", "long_term", "temporary"], default=None)
+    mlist.add_argument(
+        "--type",
+        dest="type",
+        choices=["raw", "distilled", "short_term", "long_term", "temporary"],
+        default=None,
+    )
     mlist.add_argument("--tag", default=None)
     mlist.add_argument("--project", default=None)
     mupd = msub.add_parser("update")
@@ -168,7 +176,9 @@ def _build_parser() -> _Parser:
     ver.add_argument("--quote", required=True)
 
     claim = sub.add_parser("claim", help="distilled claim operations")
-    csub = claim.add_subparsers(dest="claim_command", required=True, parser_class=_Parser)
+    csub = claim.add_subparsers(
+        dest="claim_command", required=True, parser_class=_Parser
+    )
     cadd = csub.add_parser("add")
     cadd.add_argument("--raw", required=True)
     cadd.add_argument("--url", required=True)
@@ -181,7 +191,9 @@ def _build_parser() -> _Parser:
     grp.add_argument("--id", dest="claim_id", default=None)
 
     ho = sub.add_parser("handoff", help="pointer handoff operations")
-    hsub = ho.add_subparsers(dest="handoff_command", required=True, parser_class=_Parser)
+    hsub = ho.add_subparsers(
+        dest="handoff_command", required=True, parser_class=_Parser
+    )
     hsub.add_parser("show")
     hset = hsub.add_parser("set")
     hset.add_argument("--task", required=True)
@@ -193,7 +205,9 @@ def _build_parser() -> _Parser:
     hr.add_argument("--open", dest="open_n", type=int, default=0)
 
     art = sub.add_parser("artifact", help="artifact operations")
-    asub = art.add_subparsers(dest="artifact_command", required=True, parser_class=_Parser)
+    asub = art.add_subparsers(
+        dest="artifact_command", required=True, parser_class=_Parser
+    )
     ac = asub.add_parser("create")
     ac.add_argument("--type", dest="artifact_type", required=True)
     ac.add_argument("--title", required=True)
@@ -235,21 +249,63 @@ def _human(data: Any) -> str:
     if isinstance(data, list):
         return "\n".join(_human(item) for item in data)
     if isinstance(data, dict):
+        if (
+            "handoff" in data
+            and "cards" in data
+            and isinstance(data.get("handoff"), dict)
+        ):
+            ho = data["handoff"]
+            lines = [f"task: {ho.get('task', '')}"]
+            if ho.get("next_action"):
+                lines.append(f"next_action: {ho['next_action']}")
+            if ho.get("gate"):
+                lines.append(f"gate: {ho['gate']}")
+            for card in data.get("cards") or []:
+                parts = [
+                    f"- {card.get('id')} [{card.get('type')}] {card.get('headline')}"
+                ]
+                parts.append(f"  abstract: {card.get('abstract')}")
+                if card.get("tags"):
+                    parts.append(f"  tags: {', '.join(card['tags'])}")
+                if card.get("project"):
+                    parts.append(f"  project: {card['project']}")
+                parts.append(
+                    f"  verification: {card.get('verification')} · confidence: {card.get('confidence')} · links: {card.get('link_count')}"
+                )
+                lines.append("\n".join(parts))
+            return "\n".join(lines)
         lines = []
-        for key in ("id", "type", "title", "headline", "abstract", "status", "verification",
-                    "importance", "confidence", "path", "task", "updated_at", "count"):
+        for key in (
+            "id",
+            "type",
+            "title",
+            "headline",
+            "abstract",
+            "status",
+            "verification",
+            "importance",
+            "confidence",
+            "path",
+            "task",
+            "updated_at",
+            "count",
+        ):
             if key in data and data[key] is not None:
                 lines.append(f"{key}: {data[key]}")
         if "results" in data:
             lines.append(f"retrieval_mode: {data.get('retrieval_mode')}")
             for card in data["results"]:
-                lines.append(f"{card.get('id')} [{card.get('type')}] {card.get('headline')}")
+                lines.append(
+                    f"{card.get('id')} [{card.get('type')}] {card.get('headline')}"
+                )
         if "defects" in data:
             lines.append("ok" if data.get("ok") else "defects:")
             lines.extend(f"- {d}" for d in data.get("defects") or [])
         if "candidates" in data:
             for c in data["candidates"]:
-                lines.append(f"{c.get('status')}: {c.get('url')} {c.get('reason') or ''}".strip())
+                lines.append(
+                    f"{c.get('status')}: {c.get('url')} {c.get('reason') or ''}".strip()
+                )
         if not lines:
             return json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
         return "\n".join(lines)
@@ -291,6 +347,9 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
     store = VaultStore(config)
     store.close()
     (root / "state" / "reports").mkdir(parents=True, exist_ok=True)
+    audit_path = root / "state" / "audit.jsonl"
+    if not audit_path.exists():
+        audit_path.touch()
     artifacts_dir = root / "artifacts"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     repo_root = Path(__file__).resolve().parents[2]
@@ -308,10 +367,11 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
             "task": "Initialized workspace",
             "memories": [],
             "next_action": "Add a verified memory and set the handoff",
-            "gate": None,
             "updated_at": now_iso(),
         }
-        handoff_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        handoff_path.write_text(
+            json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     return {"workspace": str(root), "initialized": True}
 
 
@@ -333,24 +393,36 @@ def _check_artifacts(config: Config) -> list[str]:
             for f in ver.get("files") or []:
                 target = base / f.get("path", "")
                 if not target.is_file():
-                    defects.append(f"artifact {aid} v{vnum}: missing file {f.get('path')}")
+                    defects.append(
+                        f"artifact {aid} v{vnum}: missing file {f.get('path')}"
+                    )
                     continue
                 data = target.read_bytes()
                 if hashlib.sha256(data).hexdigest() != f.get("sha256"):
-                    defects.append(f"artifact {aid} v{vnum}: hash mismatch {f.get('path')}")
+                    defects.append(
+                        f"artifact {aid} v{vnum}: hash mismatch {f.get('path')}"
+                    )
     return defects
 
 
-def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Config) -> int:
+def _dispatch(
+    args: argparse.Namespace, global_opts: dict[str, Any], config: Config
+) -> int:
     as_json = bool(global_opts["json"])
     cmd = args.command
     if cmd == "serve":
-        return webapp.serve(config, host=args.host, port=args.port, json_startup=as_json)
+        return webapp.serve(
+            config, host=args.host, port=args.port, json_startup=as_json
+        )
     if cmd == "init":
         _emit(_workspace_for_init(config), as_json)
         return 0
     if cmd == "restore":
         result = backup.restore_workspace(config, args.archive)
+        _emit(result, as_json)
+        return 0
+    if cmd == "export":
+        result = backup.export_workspace(config, args.out)
         _emit(result, as_json)
         return 0
     store = VaultStore(config)
@@ -366,10 +438,6 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
             result = {"ok": not defects, "defects": defects}
             _emit(result, as_json)
             return 0 if not defects else 1
-        if cmd == "export":
-            result = backup.export_workspace(config, args.out)
-            _emit(result, as_json)
-            return 0
         if cmd == "log":
             records = read_audit(config.root, tail=args.tail)
             _emit({"records": records, "count": len(records)}, as_json)
@@ -378,11 +446,17 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
             mc = args.memory_command
             if mc == "add":
                 fields: dict[str, Any] = {
-                    "headline": args.headline, "abstract": args.abstract,
-                    "body": args.body if args.body is not None else _read_body(args.body_file),
-                    "tags": args.tag, "project": args.project,
-                    "importance": args.importance, "confidence": args.confidence,
-                    "from_claim_ids": args.from_claim, "pinned": bool(args.pinned),
+                    "headline": args.headline,
+                    "abstract": args.abstract,
+                    "body": args.body
+                    if args.body is not None
+                    else _read_body(args.body_file),
+                    "tags": args.tag,
+                    "project": args.project,
+                    "importance": args.importance,
+                    "confidence": args.confidence,
+                    "from_claim_ids": args.from_claim,
+                    "pinned": bool(args.pinned),
                 }
                 if args.ttl_hours is not None:
                     fields["ttl_hours"] = args.ttl_hours
@@ -397,12 +471,20 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                 _emit(result, as_json)
                 return 0
             if mc == "list":
-                result = memory.list_memories(store, vault_type=args.type, tag=args.tag, project=args.project)
+                result = memory.list_memories(
+                    store, vault_type=args.type, tag=args.tag, project=args.project
+                )
                 _emit(result, as_json)
                 return 0
             if mc == "update":
-                fields = {"headline": args.headline, "abstract": args.abstract, "body": args.body,
-                          "importance": args.importance, "confidence": args.confidence, "pinned": args.pinned}
+                fields = {
+                    "headline": args.headline,
+                    "abstract": args.abstract,
+                    "body": args.body,
+                    "importance": args.importance,
+                    "confidence": args.confidence,
+                    "pinned": args.pinned,
+                }
                 fields = {k: v for k, v in fields.items() if v is not None}
                 result = memory.update_memory(store, args.id, fields)
                 _emit(result, as_json)
@@ -414,25 +496,39 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                 _emit(result, as_json)
                 return 0
             if mc == "supersede":
-                fields = {"headline": args.headline, "abstract": args.abstract, "body": args.body,
-                          "project": args.project, "importance": args.importance, "confidence": args.confidence}
+                fields = {
+                    "headline": args.headline,
+                    "abstract": args.abstract,
+                    "body": args.body,
+                    "project": args.project,
+                    "importance": args.importance,
+                    "confidence": args.confidence,
+                }
                 if args.tag is not None:
                     fields["tags"] = args.tag
                 fields = {k: v for k, v in fields.items() if v is not None}
-                result = memory.supersede_memory(store, args.old_id, fields, args.from_claim)
+                result = memory.supersede_memory(
+                    store, args.old_id, fields, args.from_claim
+                )
                 _emit(result, as_json)
                 return 0
         if cmd == "search":
             result = retrieval.search(
-                store, args.query,
+                store,
+                args.query,
                 vault_types=[args.vault_type] if args.vault_type else None,
-                tags=args.tag or None, project=args.project, limit=args.limit,
-                graph=args.graph == "on", seeds=args.seed or None,
+                tags=args.tag or None,
+                project=args.project,
+                limit=args.limit,
+                graph=args.graph == "on",
+                seeds=args.seed or None,
             )
             _emit(result, as_json)
             return 0
         if cmd == "link":
-            result = graph.add_edge(store, args.src, args.dst, args.relation, args.weight, args.evidence)
+            result = graph.add_edge(
+                store, args.src, args.dst, args.relation, args.weight, args.evidence
+            )
             _emit(result, as_json)
             return 0
         if cmd == "unlink":
@@ -454,7 +550,10 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
         if cmd == "ingest":
             report = research.ingest_urls(store, args.urls)
             _emit(report, as_json)
-            ok = any(c.get("status") in {"ingested", "cached"} for c in report.get("candidates") or [])
+            ok = any(
+                c.get("status") in {"ingested", "cached"}
+                for c in report.get("candidates") or []
+            )
             return 0 if ok else 1
         if cmd == "discover":
             result = research.discover_query(store, args.query, limit=args.limit)
@@ -465,17 +564,22 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
             if args.candidates:
                 candidates = args.candidates
             report = research.research_query(
-                store, args.query,
-                urls=args.urls, candidates_file=candidates, limit=args.limit,
+                store,
+                args.query,
+                urls=args.urls,
+                candidates_file=candidates,
+                limit=args.limit,
             )
             _emit(report, as_json)
-            return 0
+            return 0 if report.get("candidates") else 1
         if cmd == "verify":
             result = research.verify_claim(store, args.raw, args.url, args.quote)
             _emit(result, as_json)
             return 0 if result.get("verified") else 1
         if cmd == "claim":
-            record = research.add_claim(store, args.raw, args.url, args.quote, args.claim, section=args.section)
+            record = research.add_claim(
+                store, args.raw, args.url, args.quote, args.claim, section=args.section
+            )
             _emit(record, as_json)
             return 0
         if cmd == "audit":
@@ -490,7 +594,13 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                 return 0
             if hc == "set":
                 memories = _parse_memory_specs(args.memory)
-                result = handoff.set_handoff(store, args.task, memories, next_action=args.next_action, gate=args.gate)
+                result = handoff.set_handoff(
+                    store,
+                    args.task,
+                    memories,
+                    next_action=args.next_action,
+                    gate=args.gate,
+                )
                 _emit(result, as_json)
                 return 0
             if hc == "validate":
@@ -516,15 +626,31 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                     files.append((path.name, path.read_bytes()))
                 entry = shlex.split(args.entry_command) if args.entry_command else None
                 result = artifacts.create_artifact(
-                    store, type=args.artifact_type, title=args.title, files=files,
-                    source_memory_ids=args.source, renderer=args.renderer,
-                    version_of=args.version_of, entry_command=entry,
-                    inputs=args.input, outputs=args.output,
+                    store,
+                    type=args.artifact_type,
+                    title=args.title,
+                    files=files,
+                    source_memory_ids=args.source,
+                    renderer=args.renderer,
+                    version_of=args.version_of,
+                    entry_command=entry,
+                    inputs=args.input,
+                    outputs=args.output,
+                )
+                latest = max(int(v["version"]) for v in result.get("versions", []))
+                append_audit(
+                    config.root,
+                    actor="agent",
+                    action="artifact.create",
+                    target_ids=[result["id"]],
+                    details={"version": latest, "type": result.get("type")},
                 )
                 _emit(result, as_json)
                 return 0
             if ac == "list":
-                result = artifacts.list_artifacts(store, type=args.artifact_type, query=args.query)
+                result = artifacts.list_artifacts(
+                    store, type=args.artifact_type, query=args.query
+                )
                 _emit(result, as_json)
                 return 0
             if ac == "show":
@@ -532,7 +658,9 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                 _emit(result, as_json)
                 return 0
             if ac == "open":
-                result = artifacts.open_artifact(store, args.id, args.file, version=args.version)
+                result = artifacts.open_artifact(
+                    store, args.id, args.file, version=args.version
+                )
                 if as_json:
                     _emit_json(result)
                 else:
@@ -543,7 +671,9 @@ def _dispatch(args: argparse.Namespace, global_opts: dict[str, Any], config: Con
                     sys.stdout.buffer.flush()
                 return 0
             if ac == "run":
-                result = experiment_runner.run_artifact(store, args.id, version=args.version)
+                result = experiment_runner.run_artifact(
+                    store, args.id, version=args.version
+                )
                 _emit(result, as_json)
                 return 0 if result.get("status") == "ok" else 1
     finally:

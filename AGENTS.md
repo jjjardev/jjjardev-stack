@@ -1,8 +1,10 @@
 # jjjardev-stack, Agent Rules (The Artifact Method)
 
-The specification file `spec/spec.md` is the source of truth. Read it before any
-implementation work. If reality contradicts it, stop and ask; spec amendments
-are deliberate and attributed, never silent.
+Before any task, read `SKILL.md` first, then its references under
+`skill_reference/` as needed. The specification file `spec/spec.md` is the
+source of truth for implementation work. Read it before any implementation
+work. If reality contradicts it, stop and ask; spec amendments are deliberate
+and attributed, never silent.
 
 Lane: `greenfield` (`/home/jjjarder/.agents/skills/the-artifact-method/references/lanes.md`;
 a lane change is a recorded decision, and a fix that grows new behavior

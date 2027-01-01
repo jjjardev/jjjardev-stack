@@ -23,10 +23,25 @@ from .ids import vault_for_id
 SCHEMAS = ("raw", "distilled", "short_term", "long_term", "temporary")
 
 COMMON_COLUMNS = (
-    "id", "type", "schema_version", "headline", "abstract", "body", "tags",
-    "project", "importance", "confidence", "verification", "status",
-    "created_at", "updated_at", "expires_at", "retrieval_count",
-    "last_accessed_at", "pinned", "body_hash",
+    "id",
+    "type",
+    "schema_version",
+    "headline",
+    "abstract",
+    "body",
+    "tags",
+    "project",
+    "importance",
+    "confidence",
+    "verification",
+    "status",
+    "created_at",
+    "updated_at",
+    "expires_at",
+    "retrieval_count",
+    "last_accessed_at",
+    "pinned",
+    "body_hash",
 )
 
 TYPE_TABLE = {
@@ -38,11 +53,28 @@ TYPE_TABLE = {
 }
 
 TYPE_COLUMNS = {
-    "raw": ("source_url", "final_url", "fetched_at", "http_status", "media_type",
-            "content_hash", "size_bytes", "extraction_status", "extractor",
-            "extracted_text", "chunk_manifest"),
-    "distilled": ("raw_id", "source_url", "quote", "quote_start", "quote_end",
-                  "audit_error", "audited_at"),
+    "raw": (
+        "source_url",
+        "final_url",
+        "fetched_at",
+        "http_status",
+        "media_type",
+        "content_hash",
+        "size_bytes",
+        "extraction_status",
+        "extractor",
+        "extracted_text",
+        "chunk_manifest",
+    ),
+    "distilled": (
+        "raw_id",
+        "source_url",
+        "quote",
+        "quote_start",
+        "quote_end",
+        "audit_error",
+        "audited_at",
+    ),
     "short_term": ("promoted_to",),
     "long_term": ("kind", "supersedes_id"),
     "temporary": ("task_id",),
@@ -145,7 +177,13 @@ def _gear_table() -> list[int]:
 _GEAR = _gear_table()
 
 
-def chunk_bytes(data: bytes, *, min_size: int = 64 * 1024, target: int = 256 * 1024, max_size: int = 1024 * 1024) -> list[bytes]:
+def chunk_bytes(
+    data: bytes,
+    *,
+    min_size: int = 64 * 1024,
+    target: int = 256 * 1024,
+    max_size: int = 1024 * 1024,
+) -> list[bytes]:
     """Content-defined chunking with a gear rolling hash (deterministic)."""
     if not data:
         return [b""]
@@ -178,14 +216,18 @@ class VaultStore:
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         for vault in SCHEMAS:
             (self.memory_dir / vault).mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(":memory:", isolation_level=None, timeout=5.0, check_same_thread=False)
+        self.conn = sqlite3.connect(
+            ":memory:", isolation_level=None, timeout=5.0, check_same_thread=False
+        )
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA busy_timeout = 5000")
         for vault in SCHEMAS:
             path = self.memory_dir / vault / "vault.db"
             self.conn.execute(f"ATTACH DATABASE ? AS {vault}", (str(path),))
             self.conn.execute(f"PRAGMA {vault}.journal_mode = WAL")
-        self.conn.execute("ATTACH DATABASE ? AS graph", (str(self.memory_dir / "graph.db"),))
+        self.conn.execute(
+            "ATTACH DATABASE ? AS graph", (str(self.memory_dir / "graph.db"),)
+        )
         self.conn.execute("PRAGMA graph.journal_mode = WAL")
         self._tx_depth = 0
         self._initialize_schema()
@@ -237,7 +279,9 @@ class VaultStore:
 
     # ---------- low-level memory CRUD ----------
 
-    def insert_memory(self, vault: str, row: dict[str, Any], type_row: dict[str, Any] | None = None) -> None:
+    def insert_memory(
+        self, vault: str, row: dict[str, Any], type_row: dict[str, Any] | None = None
+    ) -> None:
         if vault not in SCHEMAS:
             raise ValueError(f"unknown vault {vault}")
         cols = COMMON_COLUMNS
@@ -258,7 +302,8 @@ class VaultStore:
         placeholders = ",".join("?" for _ in cols)
         with self.transaction():
             self.conn.execute(
-                f"INSERT INTO {vault}.memories({','.join(cols)}) VALUES({placeholders})", values
+                f"INSERT INTO {vault}.memories({','.join(cols)}) VALUES({placeholders})",
+                values,
             )
             if type_row:
                 tcols = list(type_row.keys())
@@ -279,7 +324,13 @@ class VaultStore:
         self.conn.execute(f"DELETE FROM {vault}.memories_fts WHERE id=?", (row["id"],))
         self.conn.execute(
             f"INSERT INTO {vault}.memories_fts(id, headline, abstract, body, tags) VALUES(?,?,?,?,?)",
-            (row["id"], row.get("headline", ""), row.get("abstract", ""), row.get("body", ""), " ".join(tags or [])),
+            (
+                row["id"],
+                row.get("headline", ""),
+                row.get("abstract", ""),
+                row.get("body", ""),
+                " ".join(tags or []),
+            ),
         )
 
     def update_memory(
@@ -318,15 +369,28 @@ class VaultStore:
 
     def delete_memory(self, vault: str, memory_id: str) -> None:
         with self.transaction():
-            self.conn.execute(f"DELETE FROM {vault}.memories_fts WHERE id=?", (memory_id,))
-            self.conn.execute(f"DELETE FROM {vault}.embeddings WHERE memory_id=?", (memory_id,))
-            self.conn.execute(f"DELETE FROM {vault}.{TYPE_TABLE[vault]} WHERE memory_id=?", (memory_id,))
+            self.conn.execute(
+                f"DELETE FROM {vault}.memories_fts WHERE id=?", (memory_id,)
+            )
+            self.conn.execute(
+                f"DELETE FROM {vault}.embeddings WHERE memory_id=?", (memory_id,)
+            )
+            self.conn.execute(
+                f"DELETE FROM {vault}.{TYPE_TABLE[vault]} WHERE memory_id=?",
+                (memory_id,),
+            )
             if vault == "raw":
-                self.conn.execute("DELETE FROM raw.blob_manifests WHERE raw_id=?", (memory_id,))
+                self.conn.execute(
+                    "DELETE FROM raw.blob_manifests WHERE raw_id=?", (memory_id,)
+                )
             self.conn.execute(f"DELETE FROM {vault}.memories WHERE id=?", (memory_id,))
 
-    def get_memory(self, vault: str, memory_id: str, *, include_extracted: bool = True) -> dict | None:
-        row = self.conn.execute(f"SELECT * FROM {vault}.memories WHERE id=?", (memory_id,)).fetchone()
+    def get_memory(
+        self, vault: str, memory_id: str, *, include_extracted: bool = True
+    ) -> dict | None:
+        row = self.conn.execute(
+            f"SELECT * FROM {vault}.memories WHERE id=?", (memory_id,)
+        ).fetchone()
         if row is None:
             return None
         out = dict(row)
@@ -345,7 +409,9 @@ class VaultStore:
             out.update(trec)
         return out
 
-    def get_memory_any(self, memory_id: str, *, include_extracted: bool = True) -> tuple[str, dict] | None:
+    def get_memory_any(
+        self, memory_id: str, *, include_extracted: bool = True
+    ) -> tuple[str, dict] | None:
         try:
             vault = vault_for_id(memory_id)
         except ValueError:
@@ -356,16 +422,30 @@ class VaultStore:
     def list_memories(self, vault: str, *, status: str | None = None) -> list[dict]:
         if status:
             rows = self.conn.execute(
-                f"SELECT id FROM {vault}.memories WHERE status=? ORDER BY created_at, id", (status,)
+                f"SELECT id FROM {vault}.memories WHERE status=? ORDER BY created_at, id",
+                (status,),
             ).fetchall()
         else:
-            rows = self.conn.execute(f"SELECT id FROM {vault}.memories ORDER BY created_at, id").fetchall()
-        return [m for m in (self.get_memory(vault, r["id"], include_extracted=False) for r in rows) if m]
+            rows = self.conn.execute(
+                f"SELECT id FROM {vault}.memories ORDER BY created_at, id"
+            ).fetchall()
+        return [
+            m
+            for m in (
+                self.get_memory(vault, r["id"], include_extracted=False) for r in rows
+            )
+            if m
+        ]
 
     def all_memory_ids(self) -> list[str]:
         out: list[str] = []
         for vault in SCHEMAS:
-            out.extend(r["id"] for r in self.conn.execute(f"SELECT id FROM {vault}.memories").fetchall())
+            out.extend(
+                r["id"]
+                for r in self.conn.execute(
+                    f"SELECT id FROM {vault}.memories"
+                ).fetchall()
+            )
         return out
 
     def fts_search(self, vault: str, query: str, limit: int = 50) -> list[dict]:
@@ -387,7 +467,9 @@ class VaultStore:
 
     # ---------- embeddings ----------
 
-    def set_embedding(self, vault: str, memory_id: str, model: str, vector: list[float]) -> None:
+    def set_embedding(
+        self, vault: str, memory_id: str, model: str, vector: list[float]
+    ) -> None:
         blob = struct.pack(f"<{len(vector)}f", *[float(x) for x in vector])
         with self.transaction():
             self.conn.execute(
@@ -395,9 +477,12 @@ class VaultStore:
                 (memory_id, model, len(vector), blob),
             )
 
-    def get_embedding(self, vault: str, memory_id: str) -> tuple[str, list[float]] | None:
+    def get_embedding(
+        self, vault: str, memory_id: str
+    ) -> tuple[str, list[float]] | None:
         row = self.conn.execute(
-            f"SELECT model, dim, vector FROM {vault}.embeddings WHERE memory_id=?", (memory_id,)
+            f"SELECT model, dim, vector FROM {vault}.embeddings WHERE memory_id=?",
+            (memory_id,),
         ).fetchone()
         if row is None:
             return None
@@ -427,12 +512,16 @@ class VaultStore:
                 "INSERT OR REPLACE INTO raw.blob_manifests(raw_id,total_size,chunk_manifest) VALUES(?,?,?)",
                 (raw_id, len(data), manifest_json),
             )
-        return {"content_hash": hashlib.blake2b(data, digest_size=32).hexdigest(),
-                "size_bytes": len(data), "chunk_manifest": manifest_json}
+        return {
+            "content_hash": hashlib.blake2b(data, digest_size=32).hexdigest(),
+            "size_bytes": len(data),
+            "chunk_manifest": manifest_json,
+        }
 
     def load_raw_payload(self, raw_id: str) -> bytes:
         row = self.conn.execute(
-            "SELECT total_size, chunk_manifest FROM raw.blob_manifests WHERE raw_id=?", (raw_id,)
+            "SELECT total_size, chunk_manifest FROM raw.blob_manifests WHERE raw_id=?",
+            (raw_id,),
         ).fetchone()
         if row is None:
             raise DomainError(f"raw payload manifest missing for {raw_id}")
@@ -443,7 +532,8 @@ class VaultStore:
         out = bytearray()
         for entry in manifest:
             crow = self.conn.execute(
-                "SELECT data, codec, size FROM raw.chunks WHERE digest=?", (entry["digest"],)
+                "SELECT data, codec, size FROM raw.chunks WHERE digest=?",
+                (entry["digest"],),
             ).fetchone()
             if crow is None:
                 raise DomainError(f"missing chunk {entry['digest']} for {raw_id}")
@@ -472,15 +562,21 @@ class VaultStore:
             except sqlite3.Error as exc:
                 defects.append(f"{vault}: integrity check error: {exc}")
             try:
-                mcount = self.conn.execute(f"SELECT COUNT(*) FROM {vault}.memories").fetchone()[0]
-                fcount = self.conn.execute(f"SELECT COUNT(*) FROM {vault}.memories_fts").fetchone()[0]
+                mcount = self.conn.execute(
+                    f"SELECT COUNT(*) FROM {vault}.memories"
+                ).fetchone()[0]
+                fcount = self.conn.execute(
+                    f"SELECT COUNT(*) FROM {vault}.memories_fts"
+                ).fetchone()[0]
                 if mcount != fcount:
                     defects.append(f"{vault}: fts rows {fcount} != memories {mcount}")
             except sqlite3.Error as exc:
                 defects.append(f"{vault}: fts check error: {exc}")
         # chunks
         try:
-            for row in self.conn.execute("SELECT raw_id FROM raw.blob_manifests").fetchall():
+            for row in self.conn.execute(
+                "SELECT raw_id FROM raw.blob_manifests"
+            ).fetchall():
                 try:
                     self.load_raw_payload(row["raw_id"])
                 except DomainError as exc:

@@ -51,7 +51,7 @@ def valid_id(value: str, prefix: str | None = None) -> bool:
         if value.startswith(p):
             if prefix is not None and p != prefix:
                 return False
-            suffix = value[len(p):]
+            suffix = value[len(p) :]
             return len(suffix) == 26 and all(c in ALPHABET for c in suffix)
     return False
 

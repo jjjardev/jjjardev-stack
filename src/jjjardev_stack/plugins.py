@@ -20,7 +20,9 @@ def discover_plugins(kind: str) -> dict[str, Any]:
     out: dict[str, Any] = {}
     try:
         eps = entry_points()
-        selected = eps.select(group=group) if hasattr(eps, "select") else eps.get(group, [])
+        selected = (
+            eps.select(group=group) if hasattr(eps, "select") else eps.get(group, [])
+        )
         for ep in selected:
             try:
                 out[ep.name] = ep.load()

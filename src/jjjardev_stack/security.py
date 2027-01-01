@@ -55,7 +55,14 @@ def _host_is_blocked(host: str, port: int) -> str | None:
             ip = ipaddress.ip_address(addr)
         except ValueError:
             return f"unparseable address: {addr}"
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
             return f"blocked address: {addr}"
     return None
 
@@ -72,7 +79,14 @@ def check_url_safety(url: str) -> str | None:
         ip = ipaddress.ip_address(host)
     except ValueError:
         return _host_is_blocked(host, port)
-    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+    if (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    ):
         return f"blocked address: {ip}"
     return None
 
@@ -100,7 +114,9 @@ def guarded_fetch(
                 status = int(getattr(resp, "status", 200))
                 final_url = resp.geturl()
                 hdrs = {k.lower(): v for k, v in resp.headers.items()}
-                media_type = (resp.headers.get_content_type() or "application/octet-stream").lower()
+                media_type = (
+                    resp.headers.get_content_type() or "application/octet-stream"
+                ).lower()
                 chunks: list[bytes] = []
                 total = 0
                 while True:
@@ -109,23 +125,35 @@ def guarded_fetch(
                         break
                     total += len(block)
                     if total > max_bytes:
-                        raise DomainError(f"response exceeds max body size of {max_bytes} bytes")
+                        raise DomainError(
+                            f"response exceeds max body size of {max_bytes} bytes"
+                        )
                     chunks.append(block)
-                return FetchResult(current, final_url, status, hdrs, b"".join(chunks), media_type)
+                return FetchResult(
+                    current, final_url, status, hdrs, b"".join(chunks), media_type
+                )
         except HTTPError as exc:
             if exc.code in {301, 302, 303, 307, 308} and exc.headers.get("Location"):
                 if hop >= max_redirects:
-                    raise DomainError(f"too many redirects (max {max_redirects})") from exc
+                    raise DomainError(
+                        f"too many redirects (max {max_redirects})"
+                    ) from exc
                 nxt = urljoin(current, exc.headers["Location"])
                 validate_http_url(nxt)
                 current = nxt
                 continue
             body = exc.read(max_bytes + 1) if exc.fp else b""
             if len(body) > max_bytes:
-                raise DomainError(f"response exceeds max body size of {max_bytes} bytes") from exc
+                raise DomainError(
+                    f"response exceeds max body size of {max_bytes} bytes"
+                ) from exc
             hdrs = {k.lower(): v for k, v in (exc.headers or {}).items()}
-            media = (exc.headers.get_content_type() if exc.headers else "text/html") or "text/html"
-            return FetchResult(current, current, int(exc.code), hdrs, body, media.lower())
+            media = (
+                exc.headers.get_content_type() if exc.headers else "text/html"
+            ) or "text/html"
+            return FetchResult(
+                current, current, int(exc.code), hdrs, body, media.lower()
+            )
         except URLError as exc:
             raise DomainError(f"fetch failed: {exc.reason}") from exc
         except TimeoutError as exc:

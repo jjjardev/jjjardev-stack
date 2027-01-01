@@ -426,6 +426,25 @@ def get_memory(
         raise DomainError(f"memory not found: {memory_id}")
     _, row = found
     card = card_from_memory(row, link_count=graph.link_count(store, memory_id))
+    for key in (
+        "kind",
+        "supersedes_id",
+        "promoted_to",
+        "task_id",
+        "raw_id",
+        "source_url",
+        "final_url",
+        "quote",
+        "quote_start",
+        "quote_end",
+        "audit_error",
+        "audited_at",
+        "http_status",
+        "media_type",
+        "extraction_status",
+    ):
+        if key in row and row[key] is not None:
+            card[key] = row[key]
     if with_body:
         card["body"] = row.get("body", "")
     return card

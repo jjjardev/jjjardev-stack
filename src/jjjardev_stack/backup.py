@@ -14,8 +14,14 @@ from pathlib import Path
 from .config import Config
 from .errors import DomainError, UsageError
 
-_WAL = ("memory/raw/vault.db", "memory/distilled/vault.db", "memory/short_term/vault.db",
-        "memory/long_term/vault.db", "memory/temporary/vault.db", "memory/graph.db")
+_WAL = (
+    "memory/raw/vault.db",
+    "memory/distilled/vault.db",
+    "memory/short_term/vault.db",
+    "memory/long_term/vault.db",
+    "memory/temporary/vault.db",
+    "memory/graph.db",
+)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -70,17 +76,27 @@ def export_workspace(config: Config, out_path: str | Path) -> dict:
             info.size = len(data)
             info.mtime = int(path.stat().st_mtime)
             tf.addfile(info, io.BytesIO(data))
-        raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8")
+        raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode(
+            "utf-8"
+        )
         info = tarfile.TarInfo("manifest.json")
         info.size = len(raw)
         tf.addfile(info, io.BytesIO(raw))
-    return {"out": str(out), "files": len(files), "bytes": out.stat().st_size,
-            "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}
+    return {
+        "out": str(out),
+        "files": len(files),
+        "bytes": out.stat().st_size,
+        "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+    }
 
 
 def _is_populated(root: Path) -> bool:
-    checks = (root / "HANDOFF.json", root / "memory" / "raw" / "vault.db",
-              root / "state" / "audit.jsonl", root / "jds.toml")
+    checks = (
+        root / "HANDOFF.json",
+        root / "memory" / "raw" / "vault.db",
+        root / "state" / "audit.jsonl",
+        root / "jds.toml",
+    )
     if any(p.exists() for p in checks):
         return True
     for dirname in ("artifacts", "memory"):
@@ -112,7 +128,9 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
                 members = tf.getmembers()
                 for member in members:
                     if not _safe_member(member.name) or not member.isfile():
-                        raise DomainError(f"unsafe or non-file archive member: {member.name}")
+                        raise DomainError(
+                            f"unsafe or non-file archive member: {member.name}"
+                        )
                     if member.name == "manifest.json":
                         continue
                     target = td_path / member.name
@@ -133,15 +151,21 @@ def restore_workspace(config: Config, archive_path: str | Path) -> dict:
         if not isinstance(files, dict):
             raise DomainError("archive manifest has no files map")
         listed = set(files)
-        actual = {p.relative_to(td_path).as_posix() for p in td_path.rglob("*") if p.is_file()}
+        actual = {
+            p.relative_to(td_path).as_posix() for p in td_path.rglob("*") if p.is_file()
+        }
         if listed != actual:
-            raise DomainError("archive manifest file list does not match archive contents")
+            raise DomainError(
+                "archive manifest file list does not match archive contents"
+            )
         for rel, meta in files.items():
             if not _safe_member(rel):
                 raise DomainError(f"unsafe archive path: {rel}")
             target = td_path / rel
             data = target.read_bytes()
-            if len(data) != meta.get("bytes") or _sha256_bytes(data) != meta.get("sha256"):
+            if len(data) != meta.get("bytes") or _sha256_bytes(data) != meta.get(
+                "sha256"
+            ):
                 raise DomainError(f"archive hash mismatch for {rel}")
         restored = 0
         for rel in sorted(actual):

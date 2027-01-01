@@ -42,7 +42,9 @@ def _pick_version(manifest: dict, version: int | None) -> dict:
 
 def _write_manifest_atomic(path: Path, manifest: dict) -> None:
     payload = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-    fd, tmp = tempfile.mkstemp(prefix=".manifest-", suffix=".json", dir=str(path.parent))
+    fd, tmp = tempfile.mkstemp(
+        prefix=".manifest-", suffix=".json", dir=str(path.parent)
+    )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)
@@ -59,7 +61,9 @@ def _safe_rel(path_value: str) -> Path:
     return p
 
 
-def run_artifact(store: VaultStore, artifact_id: str, *, version: int | None = None) -> dict:
+def run_artifact(
+    store: VaultStore, artifact_id: str, *, version: int | None = None
+) -> dict:
     if not valid_id(artifact_id, "art_"):
         raise DomainError(f"invalid artifact id: {artifact_id}")
     artifact_dir = (store.root / "artifacts" / artifact_id).resolve()
@@ -74,7 +78,11 @@ def run_artifact(store: VaultStore, artifact_id: str, *, version: int | None = N
     if not isinstance(experiment, dict):
         raise DomainError(f"artifact {artifact_id} is not an experiment")
     entry = experiment.get("entry")
-    if not isinstance(entry, list) or not entry or not all(isinstance(x, str) and x for x in entry):
+    if (
+        not isinstance(entry, list)
+        or not entry
+        or not all(isinstance(x, str) and x for x in entry)
+    ):
         raise DomainError("experiment entry command must be a non-empty argv list")
     version_dir = (artifact_dir / "versions" / str(number)).resolve()
     if not version_dir.is_dir():
@@ -118,7 +126,10 @@ def run_artifact(store: VaultStore, artifact_id: str, *, version: int | None = N
             continue
         if target.is_file():
             data = target.read_bytes()
-            outputs[str(rel)] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+            outputs[str(rel)] = {
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+            }
         else:
             outputs[str(rel)] = {"sha256": None, "bytes": None}
     status = "ok" if exit_code == 0 else "failed"
@@ -138,7 +149,9 @@ def run_artifact(store: VaultStore, artifact_id: str, *, version: int | None = N
         "output_checksums": outputs,
         "environment": sanitize_environment(os.environ),
     }
-    (run_dir / "run.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (run_dir / "run.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     runs = experiment.setdefault("runs", [])
     if run_id not in runs:
         runs.append(run_id)

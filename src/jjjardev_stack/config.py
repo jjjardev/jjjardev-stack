@@ -33,7 +33,11 @@ DEFAULTS: dict[str, Any] = {
         "recency_half_life_days": 7,
     },
     "web": {"host": "127.0.0.1", "port": 8770},
-    "network": {"timeout_seconds": 30, "max_body_bytes": 20_000_000, "max_redirects": 5},
+    "network": {
+        "timeout_seconds": 30,
+        "max_body_bytes": 20_000_000,
+        "max_redirects": 5,
+    },
     "search": {"providers": ["duckduckgo", "bing"]},
     "solver": {
         "enabled": False,
@@ -90,7 +94,7 @@ class Config:
 
 def default_toml() -> str:
     """Canonical default config text for workspace init."""
-    return '''[retrieval]
+    return """[retrieval]
 dense_model = "BAAI/bge-small-en-v1.5"
 sparse_dimensions = 256
 top_k = 10
@@ -127,7 +131,7 @@ enabled = false
 adapter = "flaresolverr"
 url = "http://localhost:8191/v1"
 timeout_seconds = 60
-'''
+"""
 
 
 def resolve_workspace(workspace: str | os.PathLike[str] | None = None) -> Path:
@@ -140,7 +144,9 @@ def load_config(
     config_path: str | os.PathLike[str] | None = None,
 ) -> Config:
     root = resolve_workspace(workspace)
-    cfg_path = Path(config_path).expanduser().resolve() if config_path else root / "jds.toml"
+    cfg_path = (
+        Path(config_path).expanduser().resolve() if config_path else root / "jds.toml"
+    )
     values = copy.deepcopy(DEFAULTS)
     if cfg_path.exists():
         try:
