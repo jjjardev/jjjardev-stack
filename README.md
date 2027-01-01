@@ -88,7 +88,7 @@ The workspace root is the directory holding `memory/`, `artifacts/`, `state/`, `
 
 ### Quick setup
 
-You do **not** need to run terminal commands yourself. Open this repository in an AI harness chat that has shell and file tools (for example OpenCode, Claude Code, Codex, or Cursor) and send one message. The harness does the complete setup and verification for you.
+You do **not** need to run terminal commands yourself. Open this repository in an AI harness chat that has shell and file tools (for example OpenCode, Claude Code, Codex, or Cursor) and send one message. The harness does the complete setup and verification for you. If your harness supports Agent Skills, casting the `jjjardev-stack` skill triggers the same automatic startup from `SKILL.md` and `AGENTS.md` before any task response.
 
 **Try the demo (recommended first prompt).** Copy this into your harness chat:
 

@@ -9,6 +9,25 @@ description: Local-first verified memory, research capture, pointer-only handoff
 
 Every command accepts `--json`, `--workspace PATH`, and `--config PATH`. Workspace resolution is `--workspace`, then `JDS_WORKSPACE`, then the current directory. Exit codes: 0 success, 1 domain failure or negative check, 2 usage, configuration, or invalid input.
 
+## Automatic startup on skill load
+
+When this skill is cast or selected (or the user asks to use `jjjardev-stack`), bootstrap automatically **before the first task response**. Never make the user run setup commands. Use the workspace resolution order: explicit user path, then `JDS_WORKSPACE`, then the current directory.
+
+1. **Ensure `jds` is available.** Run `jds --version`. If `jds` is missing and this skill lives in a source checkout containing `pyproject.toml` and `src/jjjardev_stack/`, create or reuse `.venv` and install the package:
+
+   ```bash
+   python3 -m venv .venv
+   .venv/bin/python -m pip install -e .
+   .venv/bin/jds --version
+   ```
+
+   Use `.venv/bin/jds` for the session. If neither an installed `jds` nor package source is available, report the missing prerequisite and stop; do not download arbitrary tools.
+2. **Initialize idempotently.** If the workspace lacks `jds.toml` or any required vault/state file, run `jds --workspace <workspace> init --json`. Never overwrite existing state, `jds.toml`, `HANDOFF.json`, vaults, artifacts, or reports. If existing state is malformed, report the defect and stop; never edit state files by hand.
+3. **Verify and resume.** Run `jds --workspace <workspace> check --json`. If defects remain, report them and stop rather than silently repairing. Then run `jds resume` (or `jds --json resume`) to load the validated handoff and dense cards; open memory or artifact bodies only if the task truly needs them.
+4. **Follow the workspace copy of the rules.** After initialization, read the workspace `AGENTS.md`, `SKILL.md`, and needed `skill_reference/` files.
+5. **Report readiness and continue.** Send one concise readiness report: workspace path, `jds` version, fresh vs existing workspace, check status, and handoff task/next action. Then continue the user's actual request automatically. If no task was given, ask what to remember, research, or build next, and offer to start the viewer.
+6. **Keep the gates.** Never push, tag, or release without explicit human approval; never write secrets to files; never modify TAM files.
+
 ## Mandatory operating rules
 
 1. **Read the handoff through `jds resume` at session start.** It validates `HANDOFF.json` and prints the task, ordered memory cards, and optional next action and gate. Do not resume from a hand-edited handoff or from narrative notes: `resume` exits 1 without cards when any reference is missing, expired, superseded, archived, or promoted.

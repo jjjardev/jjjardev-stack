@@ -4,6 +4,14 @@ Before any task, read `SKILL.md` first, then the relevant files under
 `skill_reference/`. The frozen contract for runtime behavior is `SKILL.md` plus
 `skill_reference/`.
 
+## Automatic skill startup
+
+When this skill is cast or selected, execute the **Automatic startup on skill
+load** protocol in `SKILL.md` before the first task response: ensure `jds` is
+available, initialize/check this workspace idempotently if needed, resume the
+handoff, and report readiness. Do not make the user run setup commands; never
+overwrite existing state or write secrets to files.
+
 ## Non-negotiables
 
 - **Read the handoff first.** Start every session with `jds resume`; it validates

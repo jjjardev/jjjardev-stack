@@ -14,6 +14,16 @@ Risk tier: `Full` (recorded promotion reason: greenfield, local web auth token,
 network fetching with SSRF guard, untrusted HTML/SVG content, secret handling,
 and untrusted parsers; security-axis triggers apply).
 
+## Automatic skill startup
+
+When the user casts the `jjjardev-stack` skill (or asks to use this stack),
+read `SKILL.md` and run its **Automatic startup on skill load** protocol before
+the first task response: ensure `jds` is installed, initialize/check the
+resolved workspace idempotently, resume the handoff, and report readiness.
+The user should not have to type setup commands. Never overwrite existing
+state, never write secrets to files, and never push, tag, or release without
+explicit human approval.
+
 ## Non-negotiables
 
 - **Analyzer loop.** Run `ruff check src tests` after every few files. Zero
