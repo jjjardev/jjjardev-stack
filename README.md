@@ -13,6 +13,7 @@ The project title and distribution name are hyphenated (`jjjardev-stack`); the P
 - [Security](#security)
 - [Background](#background)
 - [Install](#install)
+  - [Install as an Agent Skill](#install-as-an-agent-skill)
   - [Optional extras](#optional-extras)
 - [Usage](#usage)
   - [Quick setup](#quick-setup)
@@ -69,6 +70,16 @@ python3 -m pip install dist/jjjardev_stack-0.1.0-py3-none-any.whl
 ```
 
 If you prefer not to activate the environment, replace `jds` in the examples below with `python3 -m jjjardev_stack`.
+
+### Install as an Agent Skill
+
+This repository follows the Agent Skills layout (`SKILL.md` at the repository root, with `skill_reference/` alongside) and is installable via [skills.sh](https://skills.sh). The public GitHub repository name should match the skill name `jjjardev-stack`. Requires Node.js 22.20+ for the `skills` CLI:
+
+```bash
+npx skills@1.13.1 add jjjardev/jjjardev-stack -g
+```
+
+Drop `-g` to install into the current project (`.agents/skills/`). Then cast/select the `jjjardev-stack` skill in a harness; its **Automatic startup on skill load** installs or finds `jds`, initializes the resolved workspace, runs `jds check` and `jds resume`, and reports readiness before continuing your request. Installing the skill does not require you to run the Python package install manually.
 
 ### Optional extras
 

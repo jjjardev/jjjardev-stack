@@ -1,6 +1,11 @@
 ---
 name: jjjardev-stack
 description: Local-first verified memory, research capture, pointer-only handoff, and artifact system for AI harnesses, operated through the jds CLI. Use when a task needs durable memory across sessions, claim-level verification with verbatim quotes against stored raw snapshots, dense memory cards with a validated HANDOFF.json resume pack, reproducible artifacts and experiment bundles, or a token-gated local artifact viewer. Use in any jjjardev-stack workspace and alongside TAM without editing TAM.
+license: MIT
+compatibility: Requires Python 3.11+ and a harness with shell/file tools. First setup needs PyPI or a wheel; research commands use network.
+metadata:
+  author: jjjardev
+  version: "0.1.0"
 ---
 
 # jjjardev-stack
@@ -13,15 +18,24 @@ Every command accepts `--json`, `--workspace PATH`, and `--config PATH`. Workspa
 
 When this skill is cast or selected (or the user asks to use `jjjardev-stack`), bootstrap automatically **before the first task response**. Never make the user run setup commands. Use the workspace resolution order: explicit user path, then `JDS_WORKSPACE`, then the current directory.
 
-1. **Ensure `jds` is available.** Run `jds --version`. If `jds` is missing and this skill lives in a source checkout containing `pyproject.toml` and `src/jjjardev_stack/`, create or reuse `.venv` and install the package:
+1. **Ensure `jds` is available.** Run `jds --version`. Determine `SKILL_DIR` as the directory containing this `SKILL.md` (for a skills.sh install this may be `.agents/skills/jjjardev-stack` in the host project). If `jds` is missing and both `$SKILL_DIR/pyproject.toml` and `$SKILL_DIR/src/jjjardev_stack/` exist:
 
-   ```bash
-   python3 -m venv .venv
-   .venv/bin/python -m pip install -e .
-   .venv/bin/jds --version
-   ```
+   - When the workspace root is the same directory as `SKILL_DIR` (a source checkout), create or reuse `<workspace>/.venv` and install editable:
 
-   Use `.venv/bin/jds` for the session. If neither an installed `jds` nor package source is available, report the missing prerequisite and stop; do not download arbitrary tools.
+     ```bash
+     python3 -m venv .venv
+     .venv/bin/python -m pip install -e "$SKILL_DIR"
+     ```
+
+   - When `SKILL_DIR` is an installed skill inside another project, do not modify the skill folder; create or reuse a bootstrap venv outside it:
+
+     ```bash
+     JDS_BOOTSTRAP_HOME="${JDS_BOOTSTRAP_HOME:-$HOME/.local/share/jjjardev-stack}"
+     python3 -m venv "$JDS_BOOTSTRAP_HOME/venv"
+     "$JDS_BOOTSTRAP_HOME/venv/bin/python" -m pip install "$SKILL_DIR"
+     ```
+
+   Run the chosen venv's `jds --version` and use that binary for the session. If neither an installed `jds` nor package source is available, report the missing prerequisite and stop; do not download arbitrary tools.
 2. **Initialize idempotently.** If the workspace lacks `jds.toml` or any required vault/state file, run `jds --workspace <workspace> init --json`. Never overwrite existing state, `jds.toml`, `HANDOFF.json`, vaults, artifacts, or reports. If existing state is malformed, report the defect and stop; never edit state files by hand.
 3. **Verify and resume.** Run `jds --workspace <workspace> check --json`. If defects remain, report them and stop rather than silently repairing. Then run `jds resume` (or `jds --json resume`) to load the validated handoff and dense cards; open memory or artifact bodies only if the task truly needs them.
 4. **Follow the workspace copy of the rules.** After initialization, read the workspace `AGENTS.md`, `SKILL.md`, and needed `skill_reference/` files.
