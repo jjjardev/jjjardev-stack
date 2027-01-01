@@ -13,18 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import (
-    __version__,
-    artifacts,
-    backup,
-    experiment_runner,
-    graph,
-    handoff,
-    memory,
-    research,
-    retrieval,
-    webapp,
-)
+from . import __version__
 from .audit import append_audit, read_audit
 from .config import Config, default_toml, load_config
 from .errors import StackError, UsageError
@@ -410,6 +399,8 @@ def _workspace_for_init(config: Config) -> dict[str, Any]:
 
 
 def _check_artifacts(store: VaultStore) -> list[str]:
+    from . import artifacts
+
     defects: list[str] = []
     root = store.config.artifacts_dir
     if not root.is_dir():
@@ -464,21 +455,29 @@ def _dispatch(
         _emit(_workspace_for_init(config), as_json)
         return 0
     if cmd == "restore":
+        from . import backup
+
         result = backup.restore_workspace(config, args.archive)
         _emit(result, as_json)
         return 0
     _require_initialized(config)
     if cmd == "serve":
+        from . import webapp
+
         return webapp.serve(
             config, host=args.host, port=args.port, json_startup=as_json
         )
     if cmd == "export":
+        from . import backup
+
         result = backup.export_workspace(config, args.out)
         _emit(result, as_json)
         return 0
     store = VaultStore(config, create=False)
     try:
         if cmd == "check":
+            from . import handoff
+
             defects = [f"{d}" for d in store.check_storage()]
             defects.extend(_check_artifacts(store))
             if (config.root / "HANDOFF.json").exists():
@@ -496,6 +495,8 @@ def _dispatch(
             _emit({"records": records, "count": len(records)}, as_json)
             return 0
         if cmd == "memory":
+            from . import memory
+
             mc = args.memory_command
             if mc == "add":
                 fields: dict[str, Any] = {
@@ -588,6 +589,8 @@ def _dispatch(
                 _emit(result, as_json)
                 return 0
         if cmd == "search":
+            from . import retrieval
+
             result = retrieval.search(
                 store,
                 args.query,
@@ -601,27 +604,40 @@ def _dispatch(
             _emit(result, as_json)
             return 0
         if cmd == "link":
+            from . import graph
+
             result = graph.add_edge(
                 store, args.src, args.dst, args.relation, args.weight, args.evidence
             )
             _emit(result, as_json)
             return 0
         if cmd == "unlink":
+            from . import graph
+
             result = graph.unlink_edge(store, args.edge_id)
             _emit(result, as_json)
             return 0
         if cmd == "links":
+            from . import graph
+
             result = graph.links(store, args.id)
             _emit(result, as_json)
             return 0
         if cmd == "consolidate":
+            from . import memory
+
             result = memory.consolidate(store, dry_run=args.dry_run)
             _emit(result, as_json)
             return 0
         if cmd == "cleanup":
+            from . import memory
+
             result = memory.cleanup(store)
             _emit(result, as_json)
             return 0
+        if cmd in {"ingest", "discover", "research", "verify", "claim", "audit"}:
+            from . import research
+
         if cmd == "ingest":
             report = research.ingest_urls(store, args.urls)
             _emit(report, as_json)
@@ -659,6 +675,8 @@ def _dispatch(
             _emit(result, as_json)
             return 0 if result.get("ok") else 1
         if cmd == "handoff":
+            from . import handoff
+
             hc = args.handoff_command
             if hc == "show":
                 current = handoff.show_handoff(store)
@@ -680,10 +698,14 @@ def _dispatch(
                 _emit({"valid": True, "handoff": result}, as_json)
                 return 0
         if cmd == "resume":
+            from . import handoff
+
             result = handoff.resume(store, open_n=args.open_n)
             _emit(result, as_json)
             return 0
         if cmd == "artifact":
+            from . import artifacts, experiment_runner
+
             ac = args.artifact_command
             if ac == "create":
                 files: list[tuple[str, bytes]] = []

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from jjjardev_stack.config import DEFAULTS, Config
+from jjjardev_stack.config import DEFAULTS, Config, default_toml
 from jjjardev_stack.ids import new_id
 from jjjardev_stack.models import now_iso
 from jjjardev_stack.retrieval import embed_text
@@ -39,6 +39,24 @@ def generate(
     workspace.mkdir(parents=True, exist_ok=True)
     (workspace / "state" / "reports").mkdir(parents=True, exist_ok=True)
     (workspace / "artifacts").mkdir(parents=True, exist_ok=True)
+    if not (workspace / "jds.toml").exists():
+        (workspace / "jds.toml").write_text(default_toml(), encoding="utf-8")
+    if not (workspace / "HANDOFF.json").exists():
+        (workspace / "HANDOFF.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "task": "Perf fixture",
+                    "memories": [],
+                    "updated_at": now_iso(),
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    if not (workspace / "state" / "audit.jsonl").exists():
+        (workspace / "state" / "audit.jsonl").write_text("", encoding="utf-8")
     config = Config(
         root=workspace.resolve(),
         config_path=workspace.resolve() / "jds.toml",

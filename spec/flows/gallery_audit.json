@@ -1,0 +1,12 @@
+[
+  {"cmd": "goto", "url": "http://127.0.0.1:8770/?token=stage7token0123456789"},
+  {"cmd": "wait", "label": "Artifacts"},
+  {"cmd": "shot", "name": "01-gallery"},
+  {"cmd": "tap", "label": "Audit"},
+  {"cmd": "wait", "label": "Audit log"},
+  {"cmd": "shot", "name": "02-audit"},
+  {"cmd": "tap", "label": "Gallery"},
+  {"cmd": "wait", "label": "Artifacts"},
+  {"cmd": "tap", "label": "Theme"},
+  {"cmd": "shot", "name": "03-theme"}
+]

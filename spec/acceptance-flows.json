@@ -1,0 +1,701 @@
+{
+  "tool": "ac-mapping/1",
+  "driver": "webtap",
+  "cases": [
+    {
+      "ac": "AC-1",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-2",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-3",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-4",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-5",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-6",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-7",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-8",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-9",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-10",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-11",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-12",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-13",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-14",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-15",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-16",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-17",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-18",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-19",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-20",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-21",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-22",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-23",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-24",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-25",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-26",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-27",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-28",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-29",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-30",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-31",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-32",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-33",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-34",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-35",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-36",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_memory_handoff.py + tests/test_main_core.py"
+    },
+    {
+      "ac": "AC-37",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-38",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-39",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-40",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-41",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-42",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-43",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-44",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-45",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-46",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-47",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-48",
+      "kind": "manual",
+      "reason": "tests/test_graph_retrieval.py + tests/test_acceptance_cli.py + evidence/stage7/perf-receipt.json"
+    },
+    {
+      "ac": "AC-49",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-50",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-51",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-52",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-53",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-54",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-55",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-56",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-57",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-58",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-59",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-60",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-61",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-62",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-63",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-64",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-65",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-66",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-67",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-68",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-69",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-70",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-71",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-72",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-73",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-74",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-75",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-76",
+      "kind": "manual",
+      "reason": "tests/test_research.py + tests/test_acceptance_cli.py + tests/test_audit_fixes.py + tests/test_research_claim coverage"
+    },
+    {
+      "ac": "AC-77",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-78",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-79",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-80",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-81",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-82",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-83",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-84",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-85",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-86",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-87",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-88",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-89",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-90",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-91",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-92",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-93",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-94",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-95",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-96",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-97",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + evidence/stage7/browser-receipt.json + webtap flow gallery_audit"
+    },
+    {
+      "ac": "AC-98",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-99",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-100",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-101",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-102",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-103",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-104",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-105",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-106",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-107",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-108",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-109",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-110",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-111",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-112",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-113",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-114",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-115",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-116",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_main_core.py + tests/test_audit_fixes.py + evidence/stage7/fresh-subagent-resume.txt"
+    },
+    {
+      "ac": "AC-117",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-118",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-119",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-120",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-121",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-122",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-123",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-124",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-125",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-126",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-127",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-128",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-129",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-130",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-131",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-132",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-133",
+      "kind": "manual",
+      "reason": "tests/test_acceptance_cli.py + tests/test_acceptance_web.py + tests/test_audit_fixes.py CLI/browser acceptance"
+    },
+    {
+      "ac": "AC-134",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-135",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-136",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-137",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-138",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-139",
+      "kind": "manual",
+      "reason": "tests/ + evidence/stage7/"
+    }
+  ]
+}

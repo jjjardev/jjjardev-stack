@@ -1,0 +1,564 @@
+{
+  "findings": [
+    {
+      "id": "C1-1",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-2",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-3",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Deferred open loop recorded in HANDOFF.md and reports/final-report.md",
+      "decision": "defer"
+    },
+    {
+      "id": "C1-4",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-5",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-6",
+      "class": "Concurrency or race",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-7",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-8",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-9",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-10",
+      "class": "Ranking or activation error",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-11",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-12",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-13",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-14",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-15",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-16",
+      "class": "Concurrency or race",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C1-17",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-01",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-02",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-03",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-04",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-05",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-06",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-07",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-08",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-09",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Deferred open loop recorded in HANDOFF.md and reports/final-report.md",
+      "decision": "defer"
+    },
+    {
+      "id": "C2-10",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-11",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-12",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-13",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-14",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-15",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "C2-16",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-1",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-2",
+      "class": "Concurrency or race",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-3",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-4",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-5",
+      "class": "Cross-layer path resolution",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-6",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-7",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-8",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-9",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-10",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S1-11",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-01",
+      "class": "Concurrency or race",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-02",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-03",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-04",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-05",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Deferred open loop recorded in HANDOFF.md and reports/final-report.md",
+      "decision": "defer"
+    },
+    {
+      "id": "S2-06",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Deferred open loop recorded in HANDOFF.md and reports/final-report.md",
+      "decision": "defer"
+    },
+    {
+      "id": "S2-07",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-08",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-09",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-10",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-11",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-12",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-13",
+      "class": "Dependency license drift",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-14",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-15",
+      "class": "CI environment drift",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-16",
+      "class": "Stale source metadata",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-17",
+      "class": "Stale source metadata",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-18",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-19",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-20",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-21",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-22",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-23",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-24",
+      "class": "Dependency license drift",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-25",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    },
+    {
+      "id": "S2-26",
+      "class": "Omission",
+      "author": "audit-swarm",
+      "gate": "",
+      "evidence": "Fixed in commit after 3bc4101; regression coverage in tests/test_audit_fixes.py or tests/test_research.py",
+      "decision": "fix"
+    }
+  ]
+}
