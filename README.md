@@ -446,13 +446,13 @@ ruff format --check src tests
 
 Latest verified evidence for this repository:
 
-- **191 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
+- **193 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
 - **Frozen contract:** 74 decisions, 0 open; 139 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` and `spec-diff.py --strict` PASS.
 - **Acceptance coverage:** 139/139 criteria accounted by `ac-runner.py coverage`.
 - **Browser:** 24/24 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout (including wrapped experiment checksums), theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
 - **Performance:** search p95 374.6 ms on 10,000 cards with 50,000 edges; gallery p95 42.9 ms on 500 artifacts; `jds check` 0.46 s on the 10k/50k fixture.
 - **Fresh-subagent resume acceptance:** PASS.
-- **Fresh-user acceptance rounds:** two clean-clone, isolated-virtualenv rounds used fresh subagent user lanes across core memory, research/verification, artifacts/viewer, and cross-session handoff/resume; all workflows passed after fixing reported human-output, candidates-file, Bing URL, experiment input, restore/export, Markdown, HTTP-method, and narrow-viewer issues.
+- **Fresh-user acceptance rounds:** three clean-clone, isolated-virtualenv rounds used fresh subagent user lanes across core memory, research/verification, artifacts/viewer, and cross-session handoff/resume. The final round also executed the chat-first Quick setup through a fresh harness subagent with no user terminal commands; all workflows passed after fixing the reported issues.
 - **Packaging:** wheel build and clean-venv install + `jds init`/`jds check` PASS.
 
 Full evidence summaries and open loops are in [TEST_NOTES.md](TEST_NOTES.md), [reports/final-report.md](reports/final-report.md), and [reports/beta-report.md](reports/beta-report.md).

@@ -10,9 +10,9 @@ Contract: `spec/spec.md` FROZEN revision 5 (SHA-256 `d1a8556fcaccbf74e914df0958d
 | Analyzer | `ruff check src tests` | PASS |
 | Format | `ruff format --check src tests` | PASS (41 files) |
 | Bytecode | `python3 -m compileall -q src tests` | PASS |
-| Tests | `python3 -m pytest -q` | PASS — 191 tests |
+| Tests | `python3 -m pytest -q` | PASS — 193 tests |
 
-Latest verified run: **191 tests passed** (fresh-user acceptance fixes added 11 regression tests; see sweep logs and `reports/final-report.md`).
+Latest verified run: **193 tests passed** (fresh-user acceptance fixes added 13 regression tests; see sweep logs and `reports/final-report.md`).
 
 ## Acceptance mapping
 
@@ -50,7 +50,7 @@ Receipt: `evidence/stage7/perf-receipt.json`
 
 ## Packaging evidence
 
-- Wheel build succeeded (round 2): `jjjardev_stack-0.1.0-py3-none-any.whl` (142,698 bytes, sha256 `49aa43ed479fc3289ce250dd1673874cc8d19df48d0104aaad47ab12e2c96c90`).
+- Final wheel build: `jjjardev_stack-0.1.0-py3-none-any.whl` (146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`).
 - Clean venv install + `jds init` + `jds check` + human memory add/list PASS; installed wheel includes updated `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/*` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
 
 ## Fresh-user acceptance round (2027-01-01)
@@ -78,6 +78,14 @@ A second clean clone (`34c18ca`) with an isolated virtualenv was retested by fiv
 - `jds log --tail` rejects negative values with exit 2; all subcommands have help descriptions; `--audit` default-to-all and bidirectional `links` are documented.
 - `artifact show` human `files (N)` uses the file count; Markdown previews render lists, links, inline code, blockquotes, and bold safely; PUT/DELETE/PATCH return 405 consistently; the skip link moves focus to `<main>` (verified by Playwright).
 
+## Final acceptance round (chat-first README, 2027-01-01)
+
+- **README Quick setup verbatim:** all 7 steps passed in bash; the run exposed a zsh portability bug (`"$VAR:Why"` triggers the `:P` modifier on macOS default zsh). Fixed to `"${VAR}:Why"` and clarified that installation needs PyPI/wheel access while only research uses network after install.
+- **Chat-first setup:** the README now leads with copy-paste prompts for the user's AI harness, with the verified shell procedure below as the Harness runbook. A fresh subagent acting as the harness received only the README prompt and completed the entire setup and demo with **no terminal commands from the user**; all steps passed and the repository remained clean.
+- **Final core/research lane:** passed with branches for memory lifecycle, graph, consolidate/archive/supersede, cleanup, research/claims/audit, long-term facts, handoff, log, export/restore, and error paths. Findings fixed in `c039c1a`: `discover` now relevance-checks provider results and skips unrelated Bing output (exits 1 honestly when providers are blocked instead of returning misleading URLs); explicit missing `--config` exits 2; `claim add` returns a card without body/internal fields; Markdown unsafe-link edge case tidied. Fresh-session resume of the final handoff passed using cards only.
+- **Final artifacts/viewer lane:** 0 product failures; independent Playwright suite 54/54 checks covering all artifact types, versions, source statuses, human output, experiment input copy/output checksum, secret redaction, token/auth/invalid-token cases, sandbox/CSP, attachment-only downloads, audit filters, themes, skip-link focus, method 405s, traversal 404s, and 360px wrapping. Repo browser evidence remains 24/24 and webtap 10/10.
+- **Final wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -86,4 +94,5 @@ A second clean clone (`34c18ca`) with an isolated virtualenv was retested by fiv
 4. Plugin interfaces for fetcher/parser/embedder/renderer are declared and discovery is warning-isolated, but only search and solver are wired end-to-end (S2-06 / C2-09); other plugin groups remain open for a follow-up increment.
 5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
 6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
-7. Stage 9 public release/push is intentionally not done (Oracle: “do not push it yet”). Release CI, tag, and remote evidence attachment are pending explicit Oracle instruction.
+7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
+8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; explicit release/push approval for Stage 9 is still intentionally withheld by Oracle instruction.

@@ -16,7 +16,7 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - Frozen contract + cold review: four review passes caught 2 blockers and 14 majors including JSON/body conflicts and `personal_memory` lifecycle contradiction; traceability and spec-diff gates stayed green (`spec/review-findings.md`).
 - Parallel build: five proposer subagents with disjoint write scopes; scope-check preflight and merge checks passed; lane A/B/C/D/E tests merged cleanly (`PARTITION.md`, `PARTITION.json`).
 - Independent audit: Full-tier four-lens audit produced 70 findings; 66 were fixed in code/tests/packaging, 4 were recorded as explicit deferred open loops (`spec/audit-findings.json`).
-- Evidence after fixes: 191 pytest tests, 24/24 Playwright browser checks, 10/10 webtap flow (`spec/flows/gallery_audit.json`), fresh-subagent resume acceptance in two clean-clone rounds, perf p95 374.6 ms search / 42.9 ms gallery and 0.46 s check.
+- Evidence after fixes: 193 pytest tests, 24/24 repo Playwright browser checks, 54/54 independent artifacts/viewer acceptance checks, 10/10 webtap flow (`spec/flows/gallery_audit.json`), fresh-subagent resume acceptance across three clean-clone rounds, chat-first README harness setup PASS with zero user terminal commands, perf p95 374.6 ms search / 42.9 ms gallery and 0.46 s check.
 - Packaging: wheel build and clean-venv install worked; `jds init` on the installed wheel copied runtime docs and removed the runtime AGENTS/TAM path conflict.
 
 ## Friction and failures
@@ -24,7 +24,7 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - Stage 4 audit: initial implementation had SSRF rebinding/proxy gaps, CGNAT metadata address bypass, artifact path traversal via manifests, unsafe `.env`/symlink artifact export, uninitialized-workspace auto-creation, stale embeddings, and weak integrity checks. All accepted and fixed; regression coverage added in `tests/test_audit_fixes.py` and related tests.
 - Stage 4 deferred: atomic multi-database crash-intent staging from spec 5.2 is absent (single SQLite transaction across WAL vaults); fetcher/parser/embedder/renderer plugin wiring is incomplete beyond search/solver. Both are recorded in `TEST_NOTES.md` and `HANDOFF.md`.
 - Stage 3 honesty: human hands-on use was not available during this run; it remains an open loop rather than being called complete on driver smoke.
-- Two clean-clone fresh-user acceptance rounds exposed human-output, candidates-file, Bing redirect, experiment input, export/restore, Markdown, HTTP-method, skip-link, and narrow-viewer issues; all were fixed with regression tests and Playwright/webtap re-verification (`34c18ca`, `e09208f`).
+- Three clean-clone fresh-user acceptance rounds exposed human-output, candidates-file, Bing redirect/relevance, experiment input, export/restore, config handling, claim output, Markdown, HTTP-method, skip-link, zsh portability, and narrow-viewer issues; all were fixed with regression tests and Playwright/webtap re-verification (`34c18ca`, `e09208f`, `c039c1a`).
 - Stage 9 was intentionally not run because the Oracle withheld push/release; no remote CI or tag was exercised.
 
 ## Metering
@@ -44,17 +44,17 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - nice: require `jds init` runtime docs to be packaged through `importlib.resources` from the first implementation; our initial repo-root copy worked in-tree but failed in an installed wheel.
 
 ## Open loops
-- Stage 3 human hands-on use pending.
-- Stage 7 human acceptance signature pending.
+- Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; explicit release/push approval remains pending.
 - Atomic multi-vault crash-intent staging (S2-05/C1-3) deferred.
 - Fetcher/parser/embedder/renderer plugin wiring (S2-06/C2-09) deferred.
 - Optional dense/documents extras were not installed; dense/document branches are unit-tested or missing-extra tested only.
 - Normal writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption; `jds check` reports it.
+- Public search providers may block automated clients or return unrelated results; `discover` relevance-filters and exits 1 honestly when no relevant candidate is available.
 - Stage 9 push, tag, remote CI, and published checksum verification not run.
 
 ## Evidence
 - `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`, `spec/review-findings.md`
 - `spec/audit-findings.json`, `spec/acceptance-flows.json`, `spec/flows/gallery_audit.json`
-- `tests/` (191 tests), `TEST_NOTES.md`, `HANDOFF.md`
+- `tests/` (193 tests), `TEST_NOTES.md`, `HANDOFF.md`
 - `evidence/stage7/browser-receipt.json`, `evidence/stage7/perf-receipt.json`, `evidence/stage7/fresh-subagent-resume.txt`, `evidence/stage7/webtap/`
 - `reports/final-report.md`
