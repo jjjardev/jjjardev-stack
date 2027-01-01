@@ -6,7 +6,7 @@
 - TAM version: 0.19.0
 - Report date: 2027-01-01
 - Harness/model: OpenCode / DeepSeek V4.1 Flash
-- Release/tag: v0.1.1 — https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.1 (initial v0.1.0 at https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0)
+- Release/tag: v0.1.2 — https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.2 (v0.1.1 at https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.1; initial v0.1.0 at https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0)
 - Contract SHA-256: d1a8556fcaccbf74e914df0958dccfc6e3ba1d5d52afba367fba0e6c517c4c96
 
 ## Run summary
@@ -27,6 +27,7 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - Three clean-clone fresh-user acceptance rounds exposed human-output, candidates-file, Bing redirect/relevance, experiment input, export/restore, config handling, claim output, Markdown, HTTP-method, skip-link, zsh portability, and narrow-viewer issues; all were fixed with regression tests and Playwright/webtap re-verification (`34c18ca`, `e09208f`, `c039c1a`).
 - Stage 9 was published after explicit Oracle approval: public repo `jjjardev/jjjardev-stack`, tag `v0.1.0`, release assets uploaded, and hosted CI passed on Python 3.11 and 3.12.
 - Post-release friction fixes shipped as `v0.1.1` after explicit Oracle approval: handoff validation errors now report actual counts, `memory update` warns on card/body drift, the skill resolves an existing `~/jjjardev-workspace` at cold start, and CI actions moved to v7; CI passed and the wheel and global skill were installed and verified locally.
+- Shared-memory follow-up shipped as `v0.1.2`: incorporated the other harness's memory-cadence guidance in `SKILL.md`, runtime docs, and workspace `AGENTS.md`, synced the installed package and global skill, and verified the wheel and CI.
 
 ## Metering
 - phase 0-1: wall_clock_s=not metered, tokens=not metered, requests=not metered
@@ -56,8 +57,9 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 ## Evidence
 - `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`, `spec/review-findings.md`
 - `spec/audit-findings.json`, `spec/acceptance-flows.json`, `spec/flows/gallery_audit.json`
-- `tests/` (199 tests), `TEST_NOTES.md`, `HANDOFF.md`
+- `tests/` (200 tests), `TEST_NOTES.md`, `HANDOFF.md`
 - `evidence/stage7/browser-receipt.json`, `evidence/stage7/perf-receipt.json`, `evidence/stage7/fresh-subagent-resume.txt`, `evidence/stage7/webtap/`
 - `reports/final-report.md`
+- Release v0.1.2: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.2` (tag `v0.1.2`, commit `41fc3e0`; CI runs `53108479571`, `53108483127`; wheel `jjjardev_stack-0.1.2-py3-none-any.whl` sha256 `21a866bf823e7b6363eb43295f60bdb9eb824f0c8ef0831f4f98d8c954b257d8`; downloaded wheel verified against `SHA256SUMS` and installed → `jds 0.1.2`; global skill updated to `0.1.2`; workspace docs synced)
 - Release v0.1.1: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.1` (tag `v0.1.1`, commit `5239058`; CI runs `53102351344`, `53102355122`; wheel `jjjardev_stack-0.1.1-py3-none-any.whl` sha256 `5d2345ded35ad4507f50ef898cd7da183d7183e362e9b4cdba6cadf3d4997bdd`; downloaded wheel verified against `SHA256SUMS` and installed → `jds 0.1.1`; global skill updated to `0.1.1`)
 - Release v0.1.0: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` (tag `v0.1.0`, commit `4369912`; CI runs `53098086829`, `53098095717`; downloaded wheel verified against `SHA256SUMS` and clean-venv init/check PASS)
