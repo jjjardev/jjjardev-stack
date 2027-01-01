@@ -15,8 +15,9 @@ The project title and distribution name are hyphenated (`jjjardev-stack`); the P
 - [Install](#install)
   - [Optional extras](#optional-extras)
 - [Usage](#usage)
+  - [Quick setup](#quick-setup)
   - [CLI](#cli)
-  - [Quickstart](#quickstart)
+  - [Troubleshooting](#troubleshooting)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
 - [Harness integration](#harness-integration)
@@ -55,14 +56,19 @@ The result is a single codebase with five memory vaults, a typed graph, verified
 Requires Python 3.11 or newer. The core has no third-party runtime dependencies.
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -e .
 ```
 
-This installs the `jjjardev_stack` package and the `jds` console script. To build a non-editable wheel:
+This installs the `jjjardev_stack` package and the `jds` console script. On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. To build or install a non-editable wheel:
 
 ```bash
 python3 -m pip wheel . --no-deps -w dist
+python3 -m pip install dist/jjjardev_stack-0.1.0-py3-none-any.whl
 ```
+
+If you prefer not to activate the environment, replace `jds` in the examples below with `python3 -m jjjardev_stack`.
 
 ### Optional extras
 
@@ -79,6 +85,185 @@ python3 -m pip install -e ".[dev]"        # pytest, ruff
 ## Usage
 
 The workspace root is the directory holding `memory/`, `artifacts/`, `state/`, `HANDOFF.json`, and `jds.toml`. The source repository doubles as the canonical workspace. Resolution order is `--workspace PATH`, then `JDS_WORKSPACE`, then the current directory. Every command accepts `--json`, `--workspace PATH`, and `--config PATH`. Exit codes are `0` success, `1` domain failure or negative check, and `2` usage or invalid input.
+
+### Quick setup
+
+This is a complete copy-paste walkthrough for a new Linux or macOS shell. It creates a separate workspace under your home directory, exercises every core feature, and shows the local viewer. The only external requirement is Python 3.11+; network access is used only in the research step. Commands use `/tmp` for scratch files; Windows PowerShell users can use `$env:TEMP` and the same `jds` commands.
+
+**1. Install and create a workspace.** From the repository root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -e .
+jds --version
+
+export JDS_WORKSPACE="$HOME/jds-quickstart"
+jds init --json
+jds check --json
+```
+
+`jds init` creates the five vaults, graph, config, audit log, handoff, and runtime `AGENTS.md`/`SKILL.md`/`skill_reference/` copies. It is idempotent and makes no network calls. `jds check` should print `{"defects": [], "ok": true}`.
+
+**2. Add, find, and consolidate memory.** Create an active decision memory and a second memory that consolidation will promote:
+
+```bash
+jds memory add short_term \
+  --headline "Release checklist" \
+  --abstract "Decision: freeze scope, verify, and rehearse rollback." \
+  --body "Full decision text. Internal planning is asserted, not verified research evidence." \
+  --tag release --project demo --importance 0.6 --json > /tmp/jds-st.json
+ST_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-st.json"))["id"])')
+
+echo "$ST_ID"
+jds memory show "$ST_ID"
+jds memory show "$ST_ID" --body
+jds memory list --type short_term
+jds search "release checklist"
+
+jds memory add short_term \
+  --headline "Durable release guidance" \
+  --abstract "Every checklist step needs an owner, a status, and a receipt." \
+  --body "Durable guidance for release readiness." \
+  --importance 0.8 --json > /tmp/jds-consolidate-src.json
+
+jds consolidate --dry-run
+jds consolidate
+jds memory list --type long_term
+```
+
+Search and list return dense cards without bodies; `memory show ID --body` is the explicit body read. The `0.8` importance memory is promoted to `long_term` as `personal_memory`; `ST_ID` remains active for the handoff below.
+
+**3. Capture a source, verify a claim, and create a research fact.** Requires network access to `https://example.com/`:
+
+```bash
+jds ingest https://example.com/ --json > /tmp/jds-ingest.json
+RAW_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-ingest.json"))["candidates"][0]["raw_id"])')
+
+echo "$RAW_ID"
+jds memory show "$RAW_ID" --body
+jds verify --raw "$RAW_ID" --url https://example.com/ \
+  --quote "This domain is for use in documentation examples without needing permission."
+
+jds claim add --raw "$RAW_ID" --url https://example.com/ \
+  --quote "This domain is for use in documentation examples without needing permission." \
+  --claim "Example.com states its domain is for documentation examples without permission." \
+  --json > /tmp/jds-claim.json
+DIST_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-claim.json"))["id"])')
+
+jds audit --id "$DIST_ID"
+jds memory add long_term \
+  --headline "Example domain documents examples" \
+  --abstract "Verified quote from example.com about documentation examples." \
+  --body "Example.com states: This domain is for use in documentation examples without needing permission." \
+  --from-claim "$DIST_ID" --json > /tmp/jds-fact.json
+FACT_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-fact.json"))["id"])')
+jds search "documentation examples" --type long_term
+```
+
+`claim add` checks the quote against the stored raw snapshot and URL. `audit` is the separate recheck gate. Only a `verified` distilled claim can back a `long_term` research fact. If `example.com` text changes, use a sentence printed by `jds memory show "$RAW_ID" --body` in the `--quote` and `--claim` commands.
+
+**4. Set a handoff and resume.** A handoff is a validated pointer record, not prose state:
+
+```bash
+jds handoff set \
+  --task "Review example domain evidence" \
+  --memory "$ST_ID:Primary release checklist decision" \
+  --memory "$FACT_ID:Verified research fact" \
+  --next-action "Summarize the verified fact and next release step" \
+  --gate "Research complete"
+
+jds handoff validate
+jds resume
+jds resume --json
+jds resume --open 1
+```
+
+`resume` prints the task, ordered cards, and next action without bodies; `--open 1` opens only the first referenced body and accepts `0` through `3`.
+
+**5. Create an artifact and run an experiment.** Markdown artifacts cite source memories and stay separate from memory search:
+
+```bash
+cat > /tmp/jds-evidence.md <<'EOF'
+# Example Domain Evidence
+
+Verified fact: example.com is for documentation examples.
+
+- Source: https://example.com/
+- Checklist fence: verified quote, audit trail, and handoff.
+EOF
+
+jds artifact create --type md --title "Example Domain Evidence" \
+  --file /tmp/jds-evidence.md --source "$FACT_ID" --json > /tmp/jds-artifact.json
+ART_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-artifact.json"))["id"])')
+
+jds artifact list
+jds artifact show "$ART_ID"
+jds artifact open "$ART_ID" --file jds-evidence.md
+
+mkdir -p /tmp/jds-exp
+cat > /tmp/jds-exp/analysis.py <<'EOF'
+from pathlib import Path
+
+rows = Path("files/data.csv").read_text(encoding="utf-8").strip().splitlines()[1:]
+total = sum(int(row) for row in rows)
+Path("summary.txt").write_text(f"total={total}\n", encoding="utf-8")
+print(f"total={total}")
+EOF
+cat > /tmp/jds-exp/data.csv <<'EOF'
+value
+2
+3
+EOF
+
+cd /tmp/jds-exp
+jds artifact create --type experiment --title "Sum experiment" \
+  --file analysis.py --input data.csv \
+  --entry-command "python3 files/analysis.py files/data.csv summary.txt" \
+  --output summary.txt --json > /tmp/jds-exp.json
+EXP_ID=$(python3 -c 'import json; print(json.load(open("/tmp/jds-exp.json"))["id"])')
+jds artifact run "$EXP_ID"
+jds artifact show "$EXP_ID"
+cd - >/dev/null
+```
+
+Experiment files and copied `--input` files live under `versions/<n>/files/`; the entry command runs from `versions/<n>/`, so stored files are referenced as `files/<name>`. Run outputs remain in the version directory with checksums recorded in the run record.
+
+**6. Open the local viewer.** Start the token-gated read-only viewer in the background and verify it with curl:
+
+```bash
+jds serve --json > /tmp/jds-serve.json 2> /tmp/jds-serve.log &
+SERVE_PID=$!
+sleep 1
+
+URL=$(python3 -c 'import json; print(json.load(open("/tmp/jds-serve.json"))["url"])')
+BASE=$(python3 -c 'import json; d=json.load(open("/tmp/jds-serve.json")); print("http://%s:%s" % (d["host"], d["port"]))')
+echo "Open in a browser: $URL"
+
+curl -s -c /tmp/jds-cookies.txt -L "$URL" > /tmp/jds-gallery.html
+grep -q "Example Domain Evidence" /tmp/jds-gallery.html && echo "Gallery OK"
+curl -s -b /tmp/jds-cookies.txt "$BASE/audit" > /tmp/jds-audit.html
+grep -q "Audit log" /tmp/jds-audit.html && echo "Audit OK"
+
+kill "$SERVE_PID"
+```
+
+The startup URL exchanges the token for an `HttpOnly` cookie and redirects without the token. Gallery, artifact detail, source cards, experiment runs, conversion links, and audit view are read-only; HTML/SVG previews are sandboxed. You can also run `jds serve` in a terminal, open the printed URL in a browser, and press Ctrl-C to stop.
+
+**7. Check, export, and restore.**
+
+```bash
+jds check --json
+jds export --out "$JDS_WORKSPACE/backups/jds-quickstart.tar.gz"
+
+mkdir -p "$HOME/jds-restore"
+jds --workspace "$HOME/jds-restore" restore "$JDS_WORKSPACE/backups/jds-quickstart.tar.gz"
+jds --workspace "$HOME/jds-restore" init
+jds --workspace "$HOME/jds-restore" check --json
+```
+
+`export` checkpoints the vaults and writes a portable tar.gz of vaults, graph, artifacts, reports, audit log, handoff, and config. `restore` accepts only an empty/uninitialized workspace and verifies archive hashes; running `jds init` afterward installs the runtime docs without changing restored state. All commands in this walkthrough leave scratch files under `/tmp` and state in `$JDS_WORKSPACE` or `$HOME/jds-restore`.
 
 ### CLI
 
@@ -100,70 +285,16 @@ jds artifact open ARTIFACT_ID --file index.html --json
 jds serve
 ```
 
-### Quickstart
+Use `jds <command> --help` for flags. Every command accepts `--json`, `--workspace PATH`, and `--config PATH`; exact flags and exit codes are in [skill_reference/cli.md](skill_reference/cli.md).
 
-**1. Initialize and check.** `jds init` creates the workspace layout, five vaults, graph, config, audit log, and handoff without network access. It is idempotent. `jds check` verifies SQLite integrity, chunks, full-text/vector consistency, active graph endpoints, artifact manifests, and the handoff.
+### Troubleshooting
 
-```bash
-jds init
-jds check
-```
-
-**2. Capture research sources.** `jds ingest` fetches URLs behind the SSRF guard and stores immutable raw snapshots. `jds research` resolves candidates from `--urls`, a harness-supplied candidates file (JSON URLs/objects or one URL per line), then configured search providers, and writes one report under `state/reports/`.
-
-```bash
-jds ingest https://example.com/article --json
-jds research "local-first knowledge tools" --candidates candidates.json --json
-```
-
-**3. Author and audit a claim.** Quotes are checked verbatim after Unicode NFC normalization and whitespace-run collapse; URLs must match the captured source. A mismatch is stored as `unverified`; `jds audit` is the separate gate.
-
-```bash
-jds memory show raw_ID --body
-jds verify --raw raw_ID --url https://example.com/article --quote "Verbatim sentence."
-jds claim add --raw raw_ID --url https://example.com/article --quote "Verbatim sentence." --claim "One atomic claim."
-jds audit --id dist_ID
-```
-
-**4. Build long-term memory from verified claims.** A research fact requires at least one `--from-claim` naming a verified distilled claim. `personal_memory` is created only by consolidation or supersession, never by `memory add`.
-
-```bash
-jds memory add long_term \
-  --headline "Local-first tools keep evidence on disk" \
-  --abstract "Durable local storage keeps verification receipts available without a network." \
-  --body "Full claim text." \
-  --from-claim dist_ID --tag research
-```
-
-**5. Hand off and resume.** `HANDOFF.json` is a validated pointer record: a task label, up to five ordered active memory references with short reasons, and optional next action and gate labels. `jds resume` prints the handoff plus cards, never bodies; `--open 0..3` opts into at most that many bodies.
-
-```bash
-jds handoff set --task "Summarize verified evidence" \
-  --memory lt_ID:"Verified claim backing the brief" --gate "Research complete"
-jds handoff validate
-jds resume
-jds resume --open 1
-```
-
-**6. Create artifacts and open the viewer.** Artifacts are separate from memories; their bodies never enter memory search or agent context unless explicitly opened. Built-in types are `md`, `txt`, `html`, `json`, `csv`, `svg`, and `experiment`; other types use the generic renderer.
-
-```bash
-jds artifact create --type html --title "Evidence brief" --file index.html --source lt_ID
-jds artifact list --type html
-jds artifact show ARTIFACT_ID
-jds artifact open ARTIFACT_ID --file index.html --json
-jds serve
-```
-
-Experiment bundles record an entry command, inputs, declared outputs, a redacted environment snapshot, logs, timing, and checksums. Stored files live under `versions/<n>/files/` and existing `--input` files are copied there too; entry commands run from `versions/<n>/`, so refer to stored files as `files/<name>`. Runs are explicit (`jds artifact run ID`), use no shell, and never run automatically on create or view. `jds artifact create --version-of ID` appends an immutable version; `show`, `open`, and `run` accept `--version N` and default to the latest. Run outputs remain in the version directory with checksums recorded in the run record.
-
-**7. Export, restore, and inspect.** `jds export` writes a portable archive of vaults, graph, artifacts, audit log, persisted reports, handoff, and config without environment secrets. `jds restore` verifies hashes and restores only into an empty or uninitialized workspace; run `jds init` afterward to install runtime docs without changing restored state.
-
-```bash
-jds log --tail 20
-jds export --out backups/jjjardev-stack-2027-01-01.tar.gz
-jds restore backups/jjjardev-stack-2027-01-01.tar.gz
-```
+- **`jds: command not found`** — activate the virtual environment, or run `python3 -m jjjardev_stack` from the repository or an installed package.
+- **`workspace not initialized`** — run `jds --workspace PATH init` first; commands fail closed instead of creating state.
+- **Port 8770 is busy** — omit `--port` to let the viewer scan upward, or pass an explicit free `--port N`. An explicitly occupied port exits 2.
+- **Viewer token is lost** — restart `jds serve`; the token is only in the startup URL, never stored in `jds.toml`.
+- **Research returns `blocked` or `failed`** — check the persisted report under `$JDS_WORKSPACE/state/reports/` and `jds log`; blocked private/local URLs are expected and remaining candidates continue.
+- **Optional parsing/embeddings unavailable** — install `.[documents]` or `.[dense]`; core operations still work with `unsupported` extraction and sparse retrieval.
 
 ## Configuration
 
