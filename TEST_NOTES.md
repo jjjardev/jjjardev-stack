@@ -50,7 +50,7 @@ Receipt: `evidence/stage7/perf-receipt.json`
 
 ## Packaging evidence
 
-- Final wheel build (final review sweep): `jjjardev_stack-0.1.0-py3-none-any.whl` (147,772 bytes, sha256 `8fe635f39416042f87b639c0f922b8cd6b227aef0e9eb132d833efb77f88df9d`); clean-venv install + `jds init`/`jds check` PASS; packaged runtime docs include automatic skill startup.
+- Release wheel: `jjjardev_stack-0.1.0-py3-none-any.whl` (148,392 bytes, sha256 `7771606045d0d47932e92f776cb33f477d81b8321886ec51d364c6831b2987b8`), built from release commit `4369912`; clean-venv install + `jds init`/`jds check` PASS; packaged runtime docs include automatic skill startup; uploaded with `SHA256SUMS` to the GitHub release.
 - Clean venv install + `jds init` + `jds check` + human memory add/list PASS; installed wheel includes updated `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/*` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
 
 ## Fresh-user acceptance round (2027-01-01)
@@ -84,7 +84,7 @@ A second clean clone (`34c18ca`) with an isolated virtualenv was retested by fiv
 - **Chat-first setup:** the README now leads with copy-paste prompts for the user's AI harness, with the verified shell procedure below as the Harness runbook. A fresh subagent acting as the harness received only the README prompt and completed the entire setup and demo with **no terminal commands from the user**; all steps passed and the repository remained clean.
 - **Final core/research lane:** passed with branches for memory lifecycle, graph, consolidate/archive/supersede, cleanup, research/claims/audit, long-term facts, handoff, log, export/restore, and error paths. Findings fixed in `c039c1a`: `discover` now relevance-checks provider results and skips unrelated Bing output (exits 1 honestly when providers are blocked instead of returning misleading URLs); explicit missing `--config` exits 2; `claim add` returns a card without body/internal fields; Markdown unsafe-link edge case tidied. Fresh-session resume of the final handoff passed using cards only.
 - **Final artifacts/viewer lane:** 0 product failures; independent Playwright suite 54/54 checks covering all artifact types, versions, source statuses, human output, experiment input copy/output checksum, secret redaction, token/auth/invalid-token cases, sandbox/CSP, attachment-only downloads, audit filters, themes, skip-link focus, method 405s, traversal 404s, and 360px wrapping. Repo browser evidence remains 24/24 and webtap 10/10.
-- **Final wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 147,772 bytes, sha256 `8fe635f39416042f87b639c0f922b8cd6b227aef0e9eb132d833efb77f88df9d`.
+- **Release wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 148,392 bytes, sha256 `7771606045d0d47932e92f776cb33f477d81b8321886ec51d364c6831b2987b8`.
 
 ## Automatic skill activation test (2027-01-01)
 
@@ -101,6 +101,13 @@ Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-a
 - A fresh subagent acting as a harness received the skill cast in a host project whose only skill source was the skills.sh-installed `.agents/skills/jjjardev-stack`. With no global `jds`, it followed Automatic startup, installed `jds 0.1.0` into `$HOME/.local/share/jjjardev-stack/venv` without modifying the skill folder, initialized the host workspace, passed `jds check`, stored a memory, and set/validated the handoff. No user terminal commands were needed.
 - Public GitHub repo should be named `jjjardev-stack` to match the skill name; public skills.sh indexing/audit has not been exercised because the repository has not been pushed yet.
 
+## GitHub publication (2027-01-01)
+
+- Public repository: `https://github.com/jjjardev/jjjardev-stack` (branch `main`, description set, 13 topics including `local-first`, `ai-agents`, `agent-skills`, `skills-sh`, `memory`, `research`, `verification`).
+- Release tag: `v0.1.0`; GitHub release: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` with assets `jjjardev_stack-0.1.0-py3-none-any.whl` and `SHA256SUMS`.
+- GitHub-hosted CI passed on Python 3.11 and 3.12 for both `main` and tag push (runs `53098086829`, `53098095717`); annotation only: `actions/checkout@v4` and `actions/setup-python@v5` emit a Node.js 20 deprecation warning.
+- Remote skills discovery verified: `npx skills@1.13.1 add jjjardev/jjjardev-stack --list` clones the public repo and finds `jjjardev-stack`.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -110,4 +117,5 @@ Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-a
 5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
 6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
 7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
-8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; explicit release/push approval for Stage 9 is still intentionally withheld by Oracle instruction.
+8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval.
+9. CI action versions use Node.js 20-targeting releases (`actions/checkout@v4`, `actions/setup-python@v5`) and emit a GitHub deprecation warning; upgrade before the next release.

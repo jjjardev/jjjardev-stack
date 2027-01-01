@@ -9,9 +9,9 @@
 - Contract SHA-256: d1a8556fcaccbf74e914df0958dccfc6e3ba1d5d52afba367fba0e6c517c4c96
 
 ## Run summary
-- Stage and gate status: Stage 0/1 frozen rev 5; Stage 2 complete (`3bc4101`); Stage 4 Full audit + fix complete (`74f6b54`, `d5c925f`); Stage 5 design swarm + polish complete (`b933f59`); Stage 6 package candidate built; Stage 6b/7 automated acceptance evidence complete; Stage 8 fresh-user acceptance rounds 1–3 fixed and re-verified (`34c18ca`, `e09208f`, `c039c1a`); Stage 3/7 Oracle-delegated fresh-subagent acceptance complete (chat-first README quick setup, core/research, artifacts/viewer, fresh resume); explicit release/push approval pending; Stage 9 withheld per Oracle.
-- Baseline pin: commit `551aba2` (automatic skill startup; final docs commit follows)
-- Last updated: 2027-01-01 by Builder
+- Stage and gate status: Stage 0/1 frozen rev 5; Stage 2 complete (`3bc4101`); Stage 4 Full audit + fix complete (`74f6b54`, `d5c925f`); Stage 5 design swarm + polish complete (`b933f59`); Stage 6 package built; Stage 6b/7 automated acceptance and Oracle-delegated fresh-subagent acceptance complete; Stage 8 fresh-user acceptance rounds fixed (`34c18ca`, `e09208f`, `c039c1a`); Stage 9 complete — public GitHub repo `https://github.com/jjjardev/jjjardev-stack` and release `v0.1.0` (`https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0`) published with wheel + `SHA256SUMS`; CI passed on Python 3.11/3.12.
+- Baseline pin: release tag `v0.1.0` (commit `4369912`; post-release docs record follows)
+- Last updated: 2027-01-01 by Builder (post-release record)
 - Environment: Linux, Python 3.12.3, SQLite 3.45.1, pytest 9.1.1, ruff, Playwright 1.64.0 + Chromium; TAM skill at `/home/jjjarder/.agents/skills/the-artifact-method`
 
 ## Contract state
@@ -39,10 +39,10 @@
 - Metering status: not metered
 
 ## Open loops
-explicit human release/push approval pending; atomic multi-database crash-intent staging (S2-05/C1-3) deferred; fetcher/parser/embedder/renderer plugin wiring (S2-06/C2-09) deferred; minor design nit D2-17 theme next-state cue open; writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption (jds check reports it); public search providers may block automated clients or return unrelated results — `discover` relevance-filters and exits 1 honestly, use explicit `--urls`/`--candidates`; optional dense/documents extras not installed/tested as extras; Stage 9 push/release withheld by Oracle.
+atomic multi-database crash-intent staging (S2-05/C1-3) deferred; fetcher/parser/embedder/renderer plugin wiring (S2-06/C2-09) deferred; minor design nit D2-17 theme next-state cue open; writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption (jds check reports it); public search providers may block automated clients or return unrelated results — `discover` relevance-filters and exits 1 honestly, use explicit `--urls`/`--candidates`; optional dense/documents extras not installed/tested as extras; CI action versions emit a Node.js 20 deprecation warning and should be upgraded before the next release.
 
 ## Next brief
-`review the final acceptance evidence and explicitly approve v0.1.0 release/push when ready; do not push until I approve`
+`review the published v0.1.0 release and choose the next increment; do not auto-publish future releases without approval`
 
 ## Evidence
 - Spec: `spec/spec.md`
@@ -50,4 +50,4 @@ explicit human release/push approval pending; atomic multi-database crash-intent
 - Handoff: `HANDOFF.md`
 - Gate log: not provided
 - Meter log: not provided
-- Handoff gate receipts: automatic skill activation PASS (clean clone, no global jds; bootstrap/init/check/resume/memory/handoff all verified); skills.sh compatibility PASS (`npx skills@1.13.1 add` local clean clone + installed-skill auto startup from `.agents/skills/jjjardev-stack`, bootstrap venv outside skill, folder unchanged); freeze gates PASS; Stage 2 sweep PASS (171 tests at that commit); fresh-user fixes `34c18ca`, `e09208f`, `c039c1a`; final sweep PASS (193 tests); repo browser receipt 24/24 (Playwright) and gallery_audit 10/10; ac-runner coverage 139/139; performance search p95 374.6 ms, gallery p95 42.9 ms, check 0.46 s; final independent acceptance: README Quick setup bash PASS, chat-first harness setup PASS with zero user terminal commands, core/research lane PASS, artifacts/viewer lane 54/54 Playwright checks, fresh-session resume PASS; final review sweep PASS (193 tests, browser 24/24, Webtap 10/10, spec/AC gates, secret scan, README validation, clean wheel); final wheel build + clean-venv install/init/check PASS (147,772 bytes, sha256 `8fe635f39416042f87b639c0f922b8cd6b227aef0e9eb132d833efb77f88df9d`) with automatic-startup runtime docs.
+- Handoff gate receipts: automatic skill activation PASS (clean clone, no global jds; bootstrap/init/check/resume/memory/handoff all verified); skills.sh compatibility PASS (`npx skills@1.13.1 add` local clean clone + installed-skill auto startup from `.agents/skills/jjjardev-stack`, bootstrap venv outside skill, folder unchanged); remote skills discovery PASS (`npx skills@1.13.1 add jjjardev/jjjardev-stack --list`); freeze gates PASS; Stage 2 sweep PASS (171 tests at that commit); fresh-user fixes `34c18ca`, `e09208f`, `c039c1a`; final sweep PASS (193 tests); repo browser receipt 24/24 (Playwright) and gallery_audit 10/10; ac-runner coverage 139/139; performance search p95 374.6 ms, gallery p95 42.9 ms, check 0.46 s; final independent acceptance: README Quick setup bash PASS, chat-first harness setup PASS with zero user terminal commands, core/research lane PASS, artifacts/viewer lane 54/54 Playwright checks, fresh-session resume PASS; final review sweep PASS (193 tests, browser 24/24, Webtap 10/10, spec/AC gates, secret scan, README validation, clean wheel); release wheel + clean-venv install/init/check PASS (148,392 bytes, sha256 `7771606045d0d47932e92f776cb33f477d81b8321886ec51d364c6831b2987b8`) uploaded with `SHA256SUMS`; GitHub release `v0.1.0` published; CI PASS on Python 3.11 and 3.12 for `main` and tag (runs `53098086829`, `53098095717`).

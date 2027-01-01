@@ -6,11 +6,11 @@
 - TAM version: 0.19.0
 - Report date: 2027-01-01
 - Harness/model: OpenCode / DeepSeek V4.1 Flash
-- Release/tag: not released — v0.1.0 candidate only (Oracle: do not push yet)
+- Release/tag: v0.1.0 — https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0
 - Contract SHA-256: d1a8556fcaccbf74e914df0958dccfc6e3ba1d5d52afba367fba0e6c517c4c96
 
 ## Run summary
-Built jjjardev-stack: a local-first Python system with five SQLite memory vaults, typed graph retrieval, verified research claims, pointer-only handoff, and a token-gated artifact viewer. Ran Stage 0/1 to a frozen rev 5 contract (74 decisions, 139 ACs), Stage 2 through five parallel subagent lanes with partition preflight, Stage 3 only as automated CLI/browser smoke, Stage 4 Full-tier audit and fix round, Stage 5 two-lens design swarm plus polish, Stage 6 wheel/README/CI packaging, and Stage 6b/7 automated acceptance evidence. The run stopped before push/release per the Oracle's explicit instruction.
+Built jjjardev-stack: a local-first Python system with five SQLite memory vaults, typed graph retrieval, verified research claims, pointer-only handoff, and a token-gated artifact viewer. Ran Stage 0/1 to a frozen rev 5 contract (74 decisions, 139 ACs), Stage 2 through five parallel subagent lanes with partition preflight, Stage 3 only as automated CLI/browser smoke, Stage 4 Full-tier audit and fix round, Stage 5 two-lens design swarm plus polish, Stage 6 wheel/README/CI packaging, and Stage 6b/7 automated acceptance evidence. Stage 8 fix loops completed, Stage 9 published the public GitHub repository and v0.1.0 release with wheel and SHA256SUMS after explicit Oracle approval, and hosted CI passed on Python 3.11/3.12.
 
 ## What worked
 - Frozen contract + cold review: four review passes caught 2 blockers and 14 majors including JSON/body conflicts and `personal_memory` lifecycle contradiction; traceability and spec-diff gates stayed green (`spec/review-findings.md`).
@@ -23,9 +23,9 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - Stage 2 shared-interface bugs: `ids.valid_id` rejected 29/31-character IDs; a subagent worked around it and flagged it for the integrator. Fixed before merge.
 - Stage 4 audit: initial implementation had SSRF rebinding/proxy gaps, CGNAT metadata address bypass, artifact path traversal via manifests, unsafe `.env`/symlink artifact export, uninitialized-workspace auto-creation, stale embeddings, and weak integrity checks. All accepted and fixed; regression coverage added in `tests/test_audit_fixes.py` and related tests.
 - Stage 4 deferred: atomic multi-database crash-intent staging from spec 5.2 is absent (single SQLite transaction across WAL vaults); fetcher/parser/embedder/renderer plugin wiring is incomplete beyond search/solver. Both are recorded in `TEST_NOTES.md` and `HANDOFF.md`.
-- Stage 3 honesty: human hands-on use was not available during this run; it remains an open loop rather than being called complete on driver smoke.
+- Stage 3/7 honesty: the Oracle delegated hands-on testing to fresh subagents; the delegated walks passed with zero user terminal commands, while no separate human hands-on session was performed.
 - Three clean-clone fresh-user acceptance rounds exposed human-output, candidates-file, Bing redirect/relevance, experiment input, export/restore, config handling, claim output, Markdown, HTTP-method, skip-link, zsh portability, and narrow-viewer issues; all were fixed with regression tests and Playwright/webtap re-verification (`34c18ca`, `e09208f`, `c039c1a`).
-- Stage 9 was intentionally not run because the Oracle withheld push/release; no remote CI or tag was exercised.
+- Stage 9 was published after explicit Oracle approval: public repo `jjjardev/jjjardev-stack`, tag `v0.1.0`, release assets uploaded, and hosted CI passed on Python 3.11 and 3.12.
 
 ## Metering
 - phase 0-1: wall_clock_s=not metered, tokens=not metered, requests=not metered
@@ -44,13 +44,14 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - nice: require `jds init` runtime docs to be packaged through `importlib.resources` from the first implementation; our initial repo-root copy worked in-tree but failed in an installed wheel.
 
 ## Open loops
-- Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; explicit release/push approval remains pending.
+- Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published after explicit Oracle approval.
 - Atomic multi-vault crash-intent staging (S2-05/C1-3) deferred.
 - Fetcher/parser/embedder/renderer plugin wiring (S2-06/C2-09) deferred.
 - Optional dense/documents extras were not installed; dense/document branches are unit-tested or missing-extra tested only.
 - Normal writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption; `jds check` reports it.
 - Public search providers may block automated clients or return unrelated results; `discover` relevance-filters and exits 1 honestly when no relevant candidate is available.
-- Stage 9 push, tag, remote CI, and published checksum verification not run.
+- CI action versions (`actions/checkout@v4`, `actions/setup-python@v5`) emit a Node.js 20 deprecation warning; upgrade before the next release.
+- The published wheel checksum in `SHA256SUMS` was generated locally and uploaded; an independent download-and-compare check was not run before the report was written.
 
 ## Evidence
 - `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`, `spec/review-findings.md`
@@ -58,3 +59,4 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - `tests/` (193 tests), `TEST_NOTES.md`, `HANDOFF.md`
 - `evidence/stage7/browser-receipt.json`, `evidence/stage7/perf-receipt.json`, `evidence/stage7/fresh-subagent-resume.txt`, `evidence/stage7/webtap/`
 - `reports/final-report.md`
+- Release: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` (tag `v0.1.0`, commit `4369912`; CI runs `53098086829`, `53098095717`)
