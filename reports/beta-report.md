@@ -51,7 +51,6 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - Normal writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption; `jds check` reports it.
 - Public search providers may block automated clients or return unrelated results; `discover` relevance-filters and exits 1 honestly when no relevant candidate is available.
 - CI action versions (`actions/checkout@v4`, `actions/setup-python@v5`) emit a Node.js 20 deprecation warning; upgrade before the next release.
-- The published wheel checksum in `SHA256SUMS` was generated locally and uploaded; an independent download-and-compare check was not run before the report was written.
 
 ## Evidence
 - `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`, `spec/review-findings.md`
@@ -59,4 +58,4 @@ Built jjjardev-stack: a local-first Python system with five SQLite memory vaults
 - `tests/` (193 tests), `TEST_NOTES.md`, `HANDOFF.md`
 - `evidence/stage7/browser-receipt.json`, `evidence/stage7/perf-receipt.json`, `evidence/stage7/fresh-subagent-resume.txt`, `evidence/stage7/webtap/`
 - `reports/final-report.md`
-- Release: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` (tag `v0.1.0`, commit `4369912`; CI runs `53098086829`, `53098095717`)
+- Release: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` (tag `v0.1.0`, commit `4369912`; CI runs `53098086829`, `53098095717`; downloaded wheel verified against `SHA256SUMS` and clean-venv init/check PASS)

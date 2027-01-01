@@ -106,6 +106,7 @@ Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-a
 - Public repository: `https://github.com/jjjardev/jjjardev-stack` (branch `main`, description set, 13 topics including `local-first`, `ai-agents`, `agent-skills`, `skills-sh`, `memory`, `research`, `verification`).
 - Release tag: `v0.1.0`; GitHub release: `https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0` with assets `jjjardev_stack-0.1.0-py3-none-any.whl` and `SHA256SUMS`.
 - GitHub-hosted CI passed on Python 3.11 and 3.12 for both `main` and tag push (runs `53098086829`, `53098095717`); annotation only: `actions/checkout@v4` and `actions/setup-python@v5` emit a Node.js 20 deprecation warning.
+- Integrity chain: downloaded release wheel and `SHA256SUMS` from GitHub, `sha256sum -c` → OK, clean-venv install → `jds 0.1.0`, `jds init`/`jds check` PASS.
 - Remote skills discovery verified: `npx skills@1.13.1 add jjjardev/jjjardev-stack --list` clones the public repo and finds `jjjardev-stack`.
 
 ## Honest open loops
