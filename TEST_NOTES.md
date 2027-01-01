@@ -50,8 +50,8 @@ Receipt: `evidence/stage7/perf-receipt.json`
 
 ## Packaging evidence
 
-- Wheel build succeeded: `jjjardev_stack-0.1.0-py3-none-any.whl` (134,706 bytes, sha256 `37ec98265d2beb63b01e822b88929e85765b5897e23abcd947975cb938147b38`).
-- Clean venv install + `jds init` + `jds check` PASS; installed wheel includes `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/cli.md` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
+- Wheel build succeeded (round 2): `jjjardev_stack-0.1.0-py3-none-any.whl` (142,698 bytes, sha256 `49aa43ed479fc3289ce250dd1673874cc8d19df48d0104aaad47ab12e2c96c90`).
+- Clean venv install + `jds init` + `jds check` + human memory add/list PASS; installed wheel includes updated `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/*` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
 
 ## Fresh-user acceptance round (2027-01-01)
 
