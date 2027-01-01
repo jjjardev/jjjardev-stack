@@ -10,7 +10,7 @@
 
 ## Run summary
 - Stage and gate status: Stage 0/1 frozen rev 5; Stage 2 complete (`3bc4101`); Stage 4 Full audit + fix complete (`74f6b54`, `d5c925f`); Stage 5 design swarm + polish complete (`b933f59`); Stage 6 package candidate built; Stage 6b/7 automated acceptance evidence complete; Stage 8 fresh-user acceptance rounds 1–3 fixed and re-verified (`34c18ca`, `e09208f`, `c039c1a`); Stage 3/7 Oracle-delegated fresh-subagent acceptance complete (chat-first README quick setup, core/research, artifacts/viewer, fresh resume); explicit release/push approval pending; Stage 9 withheld per Oracle.
-- Baseline pin: commit `c039c1a` (final acceptance fixes; docs commit follows)
+- Baseline pin: commit `551aba2` (automatic skill startup; final docs commit follows)
 - Last updated: 2027-01-01 by Builder
 - Environment: Linux, Python 3.12.3, SQLite 3.45.1, pytest 9.1.1, ruff, Playwright 1.64.0 + Chromium; TAM skill at `/home/jjjarder/.agents/skills/the-artifact-method`
 
@@ -50,4 +50,4 @@ explicit human release/push approval pending; atomic multi-database crash-intent
 - Handoff: `HANDOFF.md`
 - Gate log: not provided
 - Meter log: not provided
-- Handoff gate receipts: freeze gates PASS; Stage 2 sweep PASS (171 tests at that commit); fresh-user fixes `34c18ca`, `e09208f`, `c039c1a`; final sweep PASS (193 tests); repo browser receipt 24/24 (Playwright) and gallery_audit 10/10; ac-runner coverage 139/139; performance search p95 374.6 ms, gallery p95 42.9 ms, check 0.46 s; final independent acceptance: README Quick setup bash PASS, chat-first harness setup PASS with zero user terminal commands, core/research lane PASS, artifacts/viewer lane 54/54 Playwright checks, fresh-session resume PASS; final wheel build + clean-venv install/init/check PASS (146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`).
+- Handoff gate receipts: automatic skill activation PASS (clean clone, no global jds; bootstrap/init/check/resume/memory/handoff all verified); freeze gates PASS; Stage 2 sweep PASS (171 tests at that commit); fresh-user fixes `34c18ca`, `e09208f`, `c039c1a`; final sweep PASS (193 tests); repo browser receipt 24/24 (Playwright) and gallery_audit 10/10; ac-runner coverage 139/139; performance search p95 374.6 ms, gallery p95 42.9 ms, check 0.46 s; final independent acceptance: README Quick setup bash PASS, chat-first harness setup PASS with zero user terminal commands, core/research lane PASS, artifacts/viewer lane 54/54 Playwright checks, fresh-session resume PASS; final wheel build + clean-venv install/init/check PASS (146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`).

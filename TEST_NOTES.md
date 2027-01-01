@@ -86,6 +86,10 @@ A second clean clone (`34c18ca`) with an isolated virtualenv was retested by fiv
 - **Final artifacts/viewer lane:** 0 product failures; independent Playwright suite 54/54 checks covering all artifact types, versions, source statuses, human output, experiment input copy/output checksum, secret redaction, token/auth/invalid-token cases, sandbox/CSP, attachment-only downloads, audit filters, themes, skip-link focus, method 405s, traversal 404s, and 360px wrapping. Repo browser evidence remains 24/24 and webtap 10/10.
 - **Final wheel:** clean-venv install + `jds init`/`jds check` PASS; `jjjardev_stack-0.1.0-py3-none-any.whl`, 146,784 bytes, sha256 `f6c0b49c3f3defcd0c19c402b22fe6e75d61855100a08b728830b0ea7b103007`.
 
+## Automatic skill activation test (2027-01-01)
+
+A fresh clean clone with no global `jds` was given to a subagent acting as a harness after the user cast the `jjjardev-stack` skill with a real task. Following `SKILL.md`/`AGENTS.md`'s **Automatic startup on skill load**, it created `.venv`, installed the package (`jds 0.1.0`), initialized the repository workspace idempotently, ran `jds check` clean, resumed the seeded handoff, stored the requested short-term memory, set and validated the handoff, and reported readiness without any terminal commands from the user. Generated runtime docs include the automatic startup instructions; `tests/test_audit_fixes.py::test_init_runtime_docs_are_self_contained` asserts this.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.

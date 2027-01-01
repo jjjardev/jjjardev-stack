@@ -523,6 +523,9 @@ def test_init_runtime_docs_are_self_contained(tmp_path: Path):
     assert (ws / "SKILL.md").is_file() and (ws / "AGENTS.md").is_file()
     assert (ws / "skill_reference" / "cli.md").is_file()
     runtime_agents = (ws / "AGENTS.md").read_text(encoding="utf-8")
+    runtime_skill = (ws / "SKILL.md").read_text(encoding="utf-8")
     assert "spec/spec.md" not in runtime_agents and "HANDOFF.md" not in runtime_agents
     assert "jds resume" in runtime_agents
+    assert "Automatic skill startup" in runtime_agents
+    assert "Automatic startup on skill load" in runtime_skill
     assert not (ws / "spec").exists()
