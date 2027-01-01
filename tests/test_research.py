@@ -368,7 +368,7 @@ def test_extraction_statuses_unsupported_no_text_plain_text(
     ]
     pdf_raw = store.get_memory("raw", entries[0]["raw_id"])
     assert pdf_raw["extraction_status"] == "unsupported"
-    assert pdf_raw["extractor"] == "pymupdf"
+    assert pdf_raw["extractor"] == "pypdf"
     assert pdf_raw["extracted_text"] is None
     assert store.load_raw_payload(entries[0]["raw_id"]) == pdf_bytes
     empty_raw = store.get_memory("raw", entries[1]["raw_id"])

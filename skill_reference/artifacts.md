@@ -81,7 +81,8 @@ jds artifact create --type TYPE --title TITLE --file PATH [--file PATH]...
                      [--entry-command "ARG ARG"] [--input PATH]... [--output PATH]...
 ```
 
-- `--file` is repeatable and supplies the file or files stored in the version.
+- `--file` is repeatable and supplies the file or files stored in the version under `versions/<n>/files/`.
+- Existing `--input` files are also copied into `versions/<n>/files/` under their basenames so the bundle remains reproducible; each declared input stays in `experiment.inputs` and has a checksum in `initial_checksums`. `.env` and `.env.*` inputs are rejected.
 - `--source` is repeatable and cites existing non-temporary memories.
 - `--renderer` selects a renderer by name; built-in types use their built-in renderer by default, and unknown types use the generic renderer unless a renderer plugin is selected.
 - `--version-of` appends a version to an existing artifact instead of creating a new artifact.
@@ -111,9 +112,10 @@ jds artifact run ID [--version N]
 ```
 
 - Runs only on explicit invocation; creating or viewing an artifact never auto-runs anything.
-- Executes the selected version's entry argv with `shell=False` in the version directory. Omitted version selects the latest.
+- Executes the selected version's entry argv with `shell=False` in `versions/<n>/`. Stored files live under `files/`, so a script passed with `--file analysis.py` is invoked as `files/analysis.py`; output paths are relative to `versions/<n>/`.
 - Records status, exit code, timing, stdout and stderr log paths, and output checksums in a run record.
 - An experiment run failure records status `failed` with exit code and logs; the artifact remains readable.
+- Run outputs stay on disk under `versions/<n>/` and their checksums appear in the run record and viewer; outputs are not automatically appended to the immutable manifest file list for `artifact open` downloads.
 
 ## Experiment bundles
 

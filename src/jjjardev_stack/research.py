@@ -18,6 +18,7 @@ Plugin contracts (looked up through ``plugins.get_plugin``):
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import hashlib
 import html as html_lib
@@ -362,7 +363,7 @@ def _extract(
             return "extracted", "text", text, ""
         return "no_text", "text", "", ""
     if mt == "application/pdf":
-        return _run_optional_parser("pymupdf", _extract_pdf, data)
+        return _run_optional_parser("pypdf", _extract_pdf, data)
     if mt == DOCX_MIME:
         return _run_optional_parser("python-docx", _extract_docx, data)
     if mt == EPUB_MIME:
@@ -435,6 +436,28 @@ def _parse_ddg_html(markup: str, limit: int) -> list[dict[str, str]]:
     return parser.results[:limit]
 
 
+def _clean_bing_href(href: str) -> str:
+    """Decode Bing /ck/a redirect wrappers to the destination URL when possible."""
+    href = html_lib.unescape(href.strip())
+    if href.startswith("//"):
+        href = "https:" + href
+    parts = urlsplit(href)
+    if (parts.hostname or "").lower().endswith("bing.com") and parts.path.startswith(
+        "/ck/a"
+    ):
+        encoded = (parse_qs(parts.query).get("u") or [""])[0]
+        if encoded.startswith("a1"):
+            payload = encoded[2:]
+            try:
+                padded = payload + "=" * (-len(payload) % 4)
+                decoded = base64.urlsafe_b64decode(padded).decode("utf-8")
+            except (ValueError, UnicodeDecodeError):
+                return href
+            if decoded.startswith(("http://", "https://")):
+                return decoded
+    return href
+
+
 def _parse_bing_html(markup: str, limit: int) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     blocks = re.findall(
@@ -450,7 +473,7 @@ def _parse_bing_html(markup: str, limit: int) -> list[dict[str, str]]:
         )
         if not match:
             continue
-        href = html_lib.unescape(match.group(1)).strip()
+        href = _clean_bing_href(match.group(1))
         title = html_lib.unescape(re.sub(r"<[^>]+>", "", match.group(2)))
         title = " ".join(title.split())
         if href and not href.lower().startswith("javascript:"):
@@ -647,8 +670,25 @@ def _load_candidates_file(path: str) -> list[dict[str, str]]:
         raise UsageError(f"cannot read candidates file {path}: {exc}") from exc
     try:
         data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise UsageError(f"candidates file {path} is not valid JSON: {exc}") from exc
+    except json.JSONDecodeError as json_exc:
+        # Plain-text candidates file: one URL per line, blank lines and # comments ignored.
+        plain: list[dict[str, str]] = []
+        for lineno, raw_line in enumerate(text.splitlines(), start=1):
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                url = validate_http_url(line)
+            except UsageError as exc:
+                raise UsageError(
+                    f"candidates file {path} line {lineno} is not a valid URL: {exc}"
+                ) from exc
+            plain.append({"url": url, "title": "", "provider": "candidates"})
+        if not plain:
+            raise UsageError(
+                f"candidates file {path} is not valid JSON or a URL-per-line list: {json_exc}"
+            ) from json_exc
+        return plain
     if isinstance(data, dict):
         for key in ("candidates", "urls", "results"):
             if key in data:

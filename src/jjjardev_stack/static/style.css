@@ -1276,3 +1276,20 @@ tbody tr:hover {
 .data-table {
   min-width: 32rem;
 }
+
+
+/* Long experiment checksum lines and logs must wrap at narrow viewports. */
+.run-list li > div,
+.run-list details,
+.run-list .muted {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.run-list details pre {
+  max-width: 100%;
+  overflow-x: auto;
+}

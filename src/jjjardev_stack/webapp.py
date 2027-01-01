@@ -491,7 +491,7 @@ def _render_detail(
             checks = run.get("output_checksums") or {}
             if checks:
                 detail += (
-                    "<div class='muted'>checksums: "
+                    "<div class='muted checksum-line'>checksums: "
                     + _esc(
                         ", ".join(
                             f"{name}={meta.get('sha256')}"
@@ -753,7 +753,6 @@ def make_handler(config: Config, token: str):
                             return
                         headers = {
                             "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:",
-                            "X-Content-Type-Options": "nosniff",
                         }
                         self._send(200, data, base_ctype, headers)
                     return

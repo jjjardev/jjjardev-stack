@@ -10,9 +10,9 @@ Contract: `spec/spec.md` FROZEN revision 5 (SHA-256 `d1a8556fcaccbf74e914df0958d
 | Analyzer | `ruff check src tests` | PASS |
 | Format | `ruff format --check src tests` | PASS (41 files) |
 | Bytecode | `python3 -m compileall -q src tests` | PASS |
-| Tests | `python3 -m pytest -q` | PASS — 180 tests |
+| Tests | `python3 -m pytest -q` | PASS — 186 tests |
 
-Latest verified run: **180 tests passed** (see `evidence/stage8-sweep.log`; final run recorded in `reports/final-report.md`).
+Latest verified run: **186 tests passed** (fresh-user acceptance fixes added 6 regression tests; see sweep logs and `reports/final-report.md`).
 
 ## Acceptance mapping
 
@@ -22,7 +22,7 @@ Latest verified run: **180 tests passed** (see `evidence/stage8-sweep.log`; fina
 ## Browser evidence
 
 - Webtap flow: `spec/flows/gallery_audit.json` on `http://127.0.0.1:8770` → **10/10 steps PASS**, evidence under `evidence/stage7/webtap/`.
-- Playwright browser receipt: `evidence/stage7/browser-receipt.json` → **22/22 checks PASS**, screenshots `01`–`09` (including dark/light themes, filtered empty state, experiment detail, 360px gallery/audit/detail).
+- Playwright browser receipt: `evidence/stage7/browser-receipt.json` → **23/23 checks PASS**, screenshots `01`–`10` (including dark/light themes, filtered empty state, experiment detail, 360px gallery/audit/detail/experiment).
   - Header/footer aligned with main container; single-row header under 90px
   - Skip link present; `aria-current="page"` on active nav only
   - AC-90 gallery authenticated load
@@ -52,6 +52,18 @@ Receipt: `evidence/stage7/perf-receipt.json`
 
 - Wheel build succeeded: `jjjardev_stack-0.1.0-py3-none-any.whl` (134,706 bytes, sha256 `37ec98265d2beb63b01e822b88929e85765b5897e23abcd947975cb938147b38`).
 - Clean venv install + `jds init` + `jds check` PASS; installed wheel includes `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/cli.md` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
+
+## Fresh-user acceptance round (2027-01-01)
+
+A clean clone of `3f83a36` was installed into an isolated virtualenv and exercised by fresh user-role subagents across four lanes: core memory/handoff/export, research/verification, artifacts/experiments/viewer, and cross-session resume. All core workflows passed; the round surfaced defects that were fixed and covered by `tests/test_user_test_fixes.py`:
+
+- Human `links` output omitted endpoint IDs, relation, weight, and version; human memory cards/search omitted tags, project, link_count, expires_at, and score signals; human artifact/handoff/init/consolidate/run output was minimal or raw JSON. Human output now exposes the documented fields.
+- `jds --help` and subcommand help omitted the preprocessed global flags; help now lists `--json`, `--workspace`, and `--config`, and `memory add --help` documents `--task-id`/`--pinned`.
+- The documented plain-text candidates file was rejected; candidates files now accept plain text (one URL per line, optional `#` comments) as well as the JSON forms documented in `skill_reference/research.md`.
+- Bing discovery returned redirect wrapper URLs; `/ck/a` redirects are now decoded to destination URLs before validation.
+- Experiment `--input` files were declared and checksummed without being copied into the bundle; existing input files are now copied under `versions/<n>/files/`, `.env` inputs are rejected, and docs instruct `files/<name>` paths for commands run from the version directory.
+- The experiment checksum line overflowed at 360px; `.run-list` children now wrap anywhere, and Playwright verifies the experiment detail page at 360px.
+- The preview route sent a duplicate `nosniff` header; the duplicate was removed.
 
 ## Honest open loops
 

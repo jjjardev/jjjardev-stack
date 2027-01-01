@@ -13,7 +13,7 @@ The single executable is `jds`, backed by the `jjjardev_stack` package. Every co
 - Exit codes: `0` success; `1` domain failure or negative check; `2` usage, configuration, or invalid-input error. An uninitialized or missing workspace exits `2`, prints the `jds init` instruction, and creates nothing.
 - All operations are confined to the resolved workspace root; local commands write no files outside it.
 - JSON output uses snake_case keys, UTC ISO 8601 timestamps, and typed ID prefixes (`raw_`, `dist_`, `st_`, `lt_`, `tmp_`, `edge_`, `art_`, `run_`, `rep_`).
-- Human output is quiet and scannable; diagnostics and warnings go to stderr.
+- Human output is quiet and scannable; diagnostics and warnings go to stderr. `jds --help` and every `jds <command> --help` list the global flags.
 - The web token is never stored in `jds.toml`. Network access happens only for explicit `ingest`, `discover`, `research`, or a configured solver during those commands.
 
 ## Command synopsis
@@ -28,7 +28,7 @@ jds log [--tail N] [--json]
 jds memory add {short_term|long_term|temporary} [--headline TEXT] [--abstract TEXT]
                [--body TEXT|--body-file PATH] [--tag TAG]... [--project NAME]
                [--importance 0..1] [--confidence 0..1] [--ttl-hours N]
-               [--from-claim ID]...
+               [--task-id TASK] [--pinned] [--from-claim ID]...
 jds memory show ID [--body]
 jds memory list [--type TYPE] [--tag TAG] [--project NAME]
 jds memory update ID [--headline TEXT] [--abstract TEXT] [--body TEXT] [--importance N] [--pinned]
@@ -115,7 +115,7 @@ Search-returned short-term memory increments `retrieval_count` and updates `last
 |---|---|---|
 | `jds ingest URL...` | Fetches one or more URLs behind the guard and stores immutable raw snapshots (raw defaults: importance 0.5, confidence 0.5, verification `not_applicable`, status `active`, no tags, no project). Persists one report under `state/reports/` and emits the same document under `--json`. | 0 when at least one raw snapshot was created or reused; 1 otherwise; 2 for a non-HTTP(S) scheme, with no request made. |
 | `jds discover QUERY [--limit N]` | Runs the configured search-provider chain without fetching candidate pages; returns ranked candidate URLs. | 0; 1 when no provider yields a candidate. |
-| `jds research QUERY [--urls URL...] [--candidates FILE] [--limit N]` | Considers candidates in order: explicit `--urls`, harness-supplied `--candidates FILE`, then configured search providers. Fetches, stores raw snapshots, and persists one report with one entry per candidate. Does not author distilled claims. | 0 when a report with candidate entries is produced, even if entries are blocked or failed; 1 when no candidate can be discovered from any source, with a report written; 2 for a non-HTTP(S) scheme. |
+| `jds research QUERY [--urls URL...] [--candidates FILE] [--limit N]` | Considers candidates in order: explicit `--urls`, harness-supplied `--candidates FILE`, then configured search providers. The candidate file may be JSON (a list of URL strings or `{"url", "title", "provider"}` objects, or an object with `candidates`, `urls`, or `results`) or plain text with one URL per line and optional `#` comments. Fetches, stores raw snapshots, and persists one report with one entry per candidate. Does not author distilled claims. | 0 when a report with candidate entries is produced, even if entries are blocked or failed; 1 when no candidate can be discovered from any source, with a report written; 2 for a non-HTTP(S) scheme or malformed candidate file. |
 | `jds verify --raw ID --url URL --quote TEXT` | Runs the same raw-snapshot, URL, and verbatim-quote check as `claim add` without writing a memory or an audit record. | 0 pass; 1 fail. |
 | `jds claim add --raw ID --url URL --quote TEXT --claim TEXT [--section LOCATOR]` | Stores an atomic distilled claim with its raw ID, URL, verbatim quote, normalized-text character offsets, and optional section locator. Sets canonical `verification` to `verified` only when the raw snapshot exists, the URL matches the capture's requested or final URL, and the quote appears verbatim after Unicode NFC normalization and whitespace-run collapse; otherwise stores `unverified`. | 0 after storing either `verified` or `unverified`; 1 when the raw ID is missing, with no record stored. |
 | `jds audit --all` or `jds audit --id ID` | Rechecks all or selected distilled claims, updates each claim's canonical `verification` state deterministically, and appends an audit-log record. | 0 when all rechecked claims pass; 1 when any fails. |
@@ -137,11 +137,11 @@ Exact JSON schema, limits, and resume-pack bounds are in `handoff.md`.
 
 | Command | Behavior | Exit codes |
 |---|---|---|
-| `jds artifact create --type TYPE --title TITLE --file PATH ...` | Creates an artifact with an immutable version 1. Built-in types: `md`, `txt`, `html`, `json`, `csv`, `svg`, `experiment`; any other type uses the generic renderer. Optional: repeatable `--file`, repeatable `--source ID` (existing non-temporary memory IDs), `--renderer NAME`, `--version-of ARTIFACT_ID` to append a version while preserving earlier ones, and experiment flags `--entry-command "ARG ARG"`, repeatable `--input PATH`, repeatable `--output PATH`. | 0; 1 for missing or temporary source IDs; 2 for invalid input; a failed create leaves no visible new version or partial manifest. |
+| `jds artifact create --type TYPE --title TITLE --file PATH ...` | Creates an artifact with an immutable version 1. Built-in types: `md`, `txt`, `html`, `json`, `csv`, `svg`, `experiment`; any other type uses the generic renderer. Optional: repeatable `--file`, repeatable `--source ID` (existing non-temporary memory IDs), `--renderer NAME`, `--version-of ARTIFACT_ID` to append a version while preserving earlier ones, and experiment flags `--entry-command "ARG ARG"`, repeatable `--input PATH`, repeatable `--output PATH`. Stored files live under `versions/<n>/files/`; existing `--input` files are copied there too. | 0; 1 for missing or temporary source IDs; 2 for invalid input; a failed create leaves no visible new version or partial manifest. |
 | `jds artifact list [--type TYPE] [--query TEXT]` | Returns artifact metadata only. `--query` matches metadata only and never reads artifact file bodies. | 0. |
 | `jds artifact show ID [--version N]` | Returns manifest metadata without file bodies. Omitted version selects the latest. | 0; 1 when the artifact or version is not found. |
 | `jds artifact open ID --file PATH [--version N]` | Without `--json`, writes the selected file bytes to stdout. With `--json`, emits one envelope with `path`, `version`, `bytes`, `encoding`, and `content`, where `encoding` is `utf-8` or `base64`. Omitted version selects the latest. | 0; 1 when the artifact, version, or file is not found. |
-| `jds artifact run ID [--version N]` | Runs only on explicit invocation. Executes the selected version's experiment entry argv with `shell=False` in the version directory and records status, exit code, timing, stdout and stderr log paths, and output checksums in a run record. Omitted version selects the latest. | 0 for a successful run; a failed run is recorded with status `failed`, exit code, and logs, and the artifact remains readable. |
+| `jds artifact run ID [--version N]` | Runs only on explicit invocation. Executes the selected version's experiment entry argv with `shell=False` in `versions/<n>/` (stored files are under `files/`), and records status, exit code, timing, stdout and stderr log paths, and output checksums in a run record. Omitted version selects the latest. | 0 for a successful run; a failed run is recorded with status `failed`, exit code, and logs, and the artifact remains readable. |
 
 Manifest schema, verification-status mapping, experiment fields, and run-record behavior are in `artifacts.md`. Creation and viewing never auto-run an experiment.
 

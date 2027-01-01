@@ -57,12 +57,33 @@ def _preprocess(argv: list[str]) -> tuple[list[str], dict[str, Any]]:
     return rest, opts
 
 
+GLOBAL_OPTIONS_HELP = (
+    "Global options accepted by every command: --json, --workspace PATH, --config PATH"
+)
+
+
+def _add_global_help(parser: argparse.ArgumentParser) -> None:
+    """Attach the preprocessed global-option help to every subcommand parser."""
+    if not parser.epilog:
+        parser.epilog = GLOBAL_OPTIONS_HELP
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for sub in action.choices.values():
+                _add_global_help(sub)
+
+
 def _build_parser() -> _Parser:
     p = _Parser(
         prog="jds",
         description="jjjardev-stack: local-first verified memory, research, handoff, and artifacts",
+        epilog=GLOBAL_OPTIONS_HELP,
     )
     p.add_argument("--version", action="version", version=f"jds {__version__}")
+    p.add_argument(
+        "--json", action="store_true", help="emit exactly one JSON document on stdout"
+    )
+    p.add_argument("--workspace", metavar="PATH", help="workspace root override")
+    p.add_argument("--config", metavar="PATH", help="config file path override")
     sub = p.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
     sub.add_parser("init", help="initialize a workspace")
@@ -225,6 +246,7 @@ def _build_parser() -> _Parser:
     sv = sub.add_parser("serve")
     sv.add_argument("--host", default=None)
     sv.add_argument("--port", type=int, default=None)
+    _add_global_help(p)
     return p
 
 
@@ -233,10 +255,221 @@ def _emit_json(data: Any) -> None:
     sys.stdout.flush()
 
 
+_CARD_KEYS = {"id", "type", "headline", "abstract", "link_count"}
+_EDGE_KEYS = {"id", "src_id", "dst_id", "relation", "weight", "version"}
+
+
+def _is_card(value: Any) -> bool:
+    return isinstance(value, dict) and _CARD_KEYS <= set(value)
+
+
+def _is_edge(value: Any) -> bool:
+    return isinstance(value, dict) and _EDGE_KEYS <= set(value)
+
+
+def _human_card(
+    card: dict[str, Any], *, bullet: bool = False, scores: bool = False
+) -> str:
+    prefix = "- " if bullet else ""
+    indent = "  " if bullet else ""
+    lines = [f"{prefix}{card.get('id')} [{card.get('type')}] {card.get('headline')}"]
+    if card.get("abstract"):
+        lines.append(f"{indent}abstract: {card['abstract']}")
+    if card.get("tags"):
+        lines.append(f"{indent}tags: {', '.join(str(t) for t in card['tags'])}")
+    if card.get("project") is not None:
+        lines.append(f"{indent}project: {card['project']}")
+    lines.append(
+        f"{indent}verification: {card.get('verification')} · status: {card.get('status')} "
+        f"· confidence: {card.get('confidence')} · importance: {card.get('importance')} "
+        f"· links: {card.get('link_count')}"
+    )
+    if card.get("updated_at"):
+        lines.append(f"{indent}updated_at: {card['updated_at']}")
+    if card.get("expires_at"):
+        lines.append(f"{indent}expires_at: {card['expires_at']}")
+    if scores:
+        bits = [
+            f"{key}: {card[key]}"
+            for key in ("score", "similarity", "activation", "recency")
+            if key in card
+        ]
+        if bits:
+            lines.append(f"{indent}" + " · ".join(bits))
+    for extra in (
+        "kind",
+        "raw_id",
+        "source_url",
+        "quote",
+        "quote_start",
+        "quote_end",
+        "audit_error",
+        "audited_at",
+        "promoted_to",
+        "task_id",
+    ):
+        if card.get(extra) is not None:
+            lines.append(f"{indent}{extra}: {card[extra]}")
+    if "body" in card:
+        lines.append(f"{indent}body: {card.get('body', '')}")
+    return "\n".join(lines)
+
+
+def _human_edge(edge: dict[str, Any]) -> str:
+    lines = [
+        f"id: {edge.get('id')}",
+        f"src_id: {edge.get('src_id')}",
+        f"dst_id: {edge.get('dst_id')}",
+        f"relation: {edge.get('relation')}",
+        f"weight: {edge.get('weight')}",
+        f"version: {edge.get('version')}",
+        f"active: {str(bool(edge.get('active'))).lower()}",
+    ]
+    if edge.get("evidence_id") is not None:
+        lines.append(f"evidence_id: {edge['evidence_id']}")
+    if edge.get("updated_at"):
+        lines.append(f"updated_at: {edge['updated_at']}")
+    return "\n".join(lines)
+
+
+def _is_handoff_record(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and value.get("schema_version") == 1
+        and isinstance(value.get("task"), str)
+        and isinstance(value.get("memories"), list)
+        and "updated_at" in value
+    )
+
+
+def _human_handoff(record: dict[str, Any]) -> str:
+    lines = [f"task: {record.get('task', '')}"]
+    if record.get("next_action"):
+        lines.append(f"next_action: {record['next_action']}")
+    if record.get("gate"):
+        lines.append(f"gate: {record['gate']}")
+    if record.get("memories"):
+        lines.append("handoff references:")
+        for entry in record["memories"]:
+            lines.append(f"- {entry.get('id')}: {entry.get('why')}")
+    if record.get("updated_at"):
+        lines.append(f"updated_at: {record['updated_at']}")
+    return "\n".join(lines)
+
+
+def _is_artifact_summary(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and "id" in value
+        and "title" in value
+        and "type" in value
+        and "version" in value
+    )
+
+
+def _human_artifact_summary(item: dict[str, Any]) -> str:
+    return (
+        f"{item.get('id')} [{item.get('type')}] {item.get('title')} — "
+        f"v{item.get('version')} · {item.get('verification_status')} · "
+        f"{item.get('updated_at', '')}"
+    ).strip()
+
+
+def _selected_version_for_human(manifest: dict[str, Any]) -> dict[str, Any] | None:
+    selected = manifest.get("selected_version")
+    if isinstance(selected, dict):
+        return selected
+    versions = [v for v in manifest.get("versions", []) if isinstance(v, dict)]
+    if not versions:
+        return None
+    return max(versions, key=lambda v: int(v.get("version", 0)))
+
+
+def _human_manifest(manifest: dict[str, Any]) -> str:
+    ver = _selected_version_for_human(manifest) or {}
+    sources = manifest.get("source_memory_ids") or []
+    lines = [
+        f"id: {manifest.get('id')}",
+        f"title: {manifest.get('title')}",
+        f"type: {manifest.get('type')} · renderer: {manifest.get('renderer')}",
+    ]
+    if ver:
+        latest = manifest.get("latest_version")
+        suffix = (
+            f" (latest {latest})" if latest and latest != ver.get("version") else ""
+        )
+        lines.append(f"version: {ver.get('version')}{suffix}")
+        lines.append(f"verification: {ver.get('verification_status')}")
+    lines.append(f"created_at: {manifest.get('created_at')}")
+    lines.append(f"updated_at: {manifest.get('updated_at')}")
+    lines.append(f"sources: {', '.join(sources) if sources else 'none'}")
+    entries = ver.get("files") if isinstance(ver, dict) else None
+    if isinstance(entries, list):
+        lines.append(f"files ({ver.get('version')}):")
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            lines.append(
+                f"- {item.get('path')} ({item.get('bytes')} bytes, sha256 {item.get('sha256')})"
+            )
+        if not entries:
+            lines.append("- none")
+    exp = ver.get("experiment") if isinstance(ver, dict) else None
+    if isinstance(exp, dict):
+        lines.append("experiment:")
+        lines.append(f"  entry: {' '.join(str(x) for x in exp.get('entry') or [])}")
+        lines.append(
+            f"  inputs: {', '.join(str(x) for x in exp.get('inputs') or []) or 'none'}"
+        )
+        lines.append(
+            f"  outputs: {', '.join(str(x) for x in exp.get('outputs') or []) or 'none'}"
+        )
+        runs = exp.get("runs") or []
+        lines.append(f"  runs: {', '.join(str(x) for x in runs) if runs else 'none'}")
+    return "\n".join(lines)
+
+
+def _human_run(run: dict[str, Any]) -> str:
+    lines = [
+        f"run_id: {run.get('run_id')}",
+        f"artifact_id: {run.get('artifact_id')} · version: {run.get('version')}",
+        (
+            f"status: {run.get('status')} · exit_code: {run.get('exit_code')} · "
+            f"duration_ms: {run.get('duration_ms')}"
+        ),
+        f"entry: {' '.join(str(x) for x in run.get('entry') or [])}",
+    ]
+    if run.get("started_at") or run.get("ended_at"):
+        lines.append(
+            f"started_at: {run.get('started_at')} · ended_at: {run.get('ended_at')}"
+        )
+    if run.get("stdout_path"):
+        lines.append(f"stdout_path: {run['stdout_path']}")
+    if run.get("stderr_path"):
+        lines.append(f"stderr_path: {run['stderr_path']}")
+    checks = run.get("output_checksums") or {}
+    if checks:
+        lines.append("output_checksums:")
+        for name, meta in checks.items():
+            if isinstance(meta, dict):
+                lines.append(
+                    f"- {name}: sha256={meta.get('sha256')} bytes={meta.get('bytes')}"
+                )
+    else:
+        lines.append("output_checksums: none")
+    return "\n".join(lines)
+
+
 def _human(data: Any) -> str:
     if isinstance(data, str):
         return data
     if isinstance(data, list):
+        if data and all(_is_card(item) for item in data):
+            return "\n\n".join(_human_card(item) for item in data)
+        if data and all(_is_edge(item) for item in data):
+            return "\n\n".join(_human_edge(item) for item in data)
+        if data and all(_is_artifact_summary(item) for item in data):
+            return "\n".join(_human_artifact_summary(item) for item in data)
         return "\n".join(_human(item) for item in data)
     if isinstance(data, dict):
         if (
@@ -255,24 +488,44 @@ def _human(data: Any) -> str:
                 for entry in ho.get("memories") or []:
                     lines.append(f"- {entry.get('id')}: {entry.get('why')}")
             for card in data.get("cards") or []:
-                parts = [
-                    f"- {card.get('id')} [{card.get('type')}] {card.get('headline')}"
-                ]
-                parts.append(f"  abstract: {card.get('abstract')}")
-                if card.get("tags"):
-                    parts.append(f"  tags: {', '.join(card['tags'])}")
-                if card.get("project"):
-                    parts.append(f"  project: {card['project']}")
-                parts.append(
-                    f"  verification: {card.get('verification')} · confidence: {card.get('confidence')} · links: {card.get('link_count')}"
-                )
-                lines.append("\n".join(parts))
+                lines.append(_human_card(card, bullet=True))
             if data.get("opened"):
                 lines.append("opened bodies:")
                 for item in data["opened"]:
                     lines.append(f"--- {item.get('id')} ---")
                     lines.append(str(item.get("body", "")))
             return "\n".join(lines)
+
+        if set(data) == {"handoff"}:
+            ho = data.get("handoff")
+            return _human_handoff(ho) if isinstance(ho, dict) else "no handoff"
+        if "valid" in data and _is_handoff_record(data.get("handoff")):
+            prefix = "valid: true" if data.get("valid") else "valid: false"
+            return prefix + "\n" + _human_handoff(data["handoff"])
+        if _is_handoff_record(data):
+            return _human_handoff(data)
+        if _is_card(data):
+            return _human_card(data, scores=True)
+        if _is_edge(data):
+            return _human_edge(data)
+        if "versions" in data and isinstance(data.get("versions"), list):
+            return _human_manifest(data)
+        if "run_id" in data and "artifact_id" in data and "status" in data:
+            return _human_run(data)
+        if "results" in data and isinstance(data.get("results"), list):
+            lines = []
+            if data.get("query") is not None:
+                lines.append(f"query: {data.get('query')}")
+            lines.append(f"retrieval_mode: {data.get('retrieval_mode')}")
+            if "graph" in data:
+                lines.append(f"graph: {str(bool(data.get('graph'))).lower()}")
+            results = data["results"]
+            if not results:
+                lines.append("results: none")
+            for card in results:
+                lines.append(_human_card(card, bullet=True, scores=True))
+            return "\n".join(lines)
+
         lines = []
         for key in (
             "id",
@@ -291,22 +544,56 @@ def _human(data: Any) -> str:
             "body",
             "url",
             "provider",
+            "verified",
+            "reason",
+            "workspace",
+            "initialized",
+            "dry_run",
+            "deleted",
+            "restored_files",
+            "archive",
+            "out",
+            "files",
+            "bytes",
+            "sha256",
         ):
             if key in data and data[key] is not None:
-                lines.append(f"{key}: {data[key]}")
-        if "results" in data:
-            lines.append(f"retrieval_mode: {data.get('retrieval_mode')}")
-            for card in data["results"]:
-                lines.append(
-                    f"{card.get('id')} [{card.get('type')}] {card.get('headline')}"
-                )
+                value = data[key]
+                if isinstance(value, bool):
+                    value = str(value).lower()
+                lines.append(f"{key}: {value}")
         if "defects" in data:
             lines.append("ok" if data.get("ok") else "defects:")
             lines.extend(f"- {d}" for d in data.get("defects") or [])
+        if "promoted" in data or "archived" in data:
+            for entry in data.get("promoted") or []:
+                target = entry.get("promoted_to") if isinstance(entry, dict) else None
+                mid = entry.get("id") if isinstance(entry, dict) else entry
+                lines.append(
+                    f"promote: {mid}" + (f" -> {target}" if target else " (planned)")
+                )
+            for entry in data.get("archived") or []:
+                mid = entry.get("id") if isinstance(entry, dict) else entry
+                lines.append(f"archive: {mid}")
         if "candidates" in data:
+            if data.get("report_id"):
+                lines.append(f"report_id: {data['report_id']}")
             for c in data["candidates"]:
                 lines.append(
                     f"{c.get('status')}: {c.get('url')} {c.get('reason') or ''}".strip()
+                )
+            for warning in data.get("warnings") or []:
+                lines.append(f"warning: {warning}")
+        if "checked" in data and "rows" in data:
+            lines.append(
+                f"audit: {'ok' if data.get('ok') else 'failed'} · checked {data.get('checked')} "
+                f"· passed {data.get('passed')} · failed {data.get('failed')}"
+            )
+            for row in data.get("rows") or []:
+                lines.append(
+                    f"- {row.get('id')} [{row.get('verification')}] "
+                    f"{'pass' if row.get('passed') else 'fail'}"
+                    + (f": {row.get('reason')}" if row.get("reason") else "")
                 )
         if "records" in data and isinstance(data.get("records"), list):
             for rec in data["records"]:

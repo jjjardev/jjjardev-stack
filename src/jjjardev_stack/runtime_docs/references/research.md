@@ -24,7 +24,10 @@ Rules:
 
 - Search providers are pluggable. A failing provider is recorded and skipped, and the next provider is tried (3.5.2, D28).
 - When no candidate can be discovered from any source, `jds research` exits 1 and still writes a report with provider errors (3.5.2, D30).
-- `jds research --candidates FILE` uses the candidate file before built-in search providers (AC-54).
+- `jds research --candidates FILE` uses the candidate file before built-in search providers (AC-54). Accepted forms:
+  - JSON array of URL strings or `{"url": "...", "title": "...", "provider": "..."}` objects.
+  - JSON object with a `candidates`, `urls`, or `results` array.
+  - Plain text with one URL per line; blank lines and lines beginning `#` are ignored.
 - A harness can do its own search with its own tools first and pass the URLs in the candidate file (D28).
 - `jds discover QUERY [--limit N]` runs the configured provider chain without fetching candidate pages, returns ranked candidate URLs, and exits 1 when no provider yields a candidate (3.5.14).
 

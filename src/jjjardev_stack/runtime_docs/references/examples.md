@@ -130,9 +130,10 @@ jds memory add long_term \
 
 ## 4. Research with candidates, blocked URLs, and discovery
 
-Create `candidates.txt` with one URL per line:
+Create `candidates.txt` with one URL per line (JSON arrays or `{"candidates": [...]}` objects are also accepted):
 
 ```text
+# lines beginning with # are ignored
 https://example.com/article
 http://127.0.0.1/internal
 ```
@@ -322,17 +323,19 @@ jds artifact create \
   --type experiment \
   --title "Reproduce analysis" \
   --file analysis.py \
-  --entry-command "python3 analysis.py" \
   --input data.csv \
+  --entry-command "python3 files/analysis.py files/data.csv summary.json" \
   --output summary.json
-# Manifest records entry argv, inputs, environment snapshot, declared outputs, and initial checksums.
+# Stored files and the copied input live under versions/1/files/. The manifest records entry
+# argv, inputs, environment snapshot, declared outputs, and initial checksums.
 
 jds artifact show art_01JQ8Z3K5N0A2B3C4D5E6F7G8A
 # Metadata only: experiment fields and runs list, no run has happened yet.
 
 jds artifact run art_01JQ8Z3K5N0A2B3C4D5E6F7G8A
-# Runs the entry argv with shell=False in the version directory and appends a run record with
-# status, exit code, timing, stdout and stderr log paths, and output checksums.
+# Runs the entry argv with shell=False in versions/1/ and appends a run record with status,
+# exit code, timing, stdout and stderr log paths, and output checksums. Output paths are
+# relative to versions/1/; summary.json is written there and its checksum is recorded.
 
 jds artifact show art_01JQ8Z3K5N0A2B3C4D5E6F7G8A
 # The runs list now references the new run_ identifier.

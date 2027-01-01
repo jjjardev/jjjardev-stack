@@ -109,7 +109,7 @@ jds init
 jds check
 ```
 
-**2. Capture research sources.** `jds ingest` fetches URLs behind the SSRF guard and stores immutable raw snapshots. `jds research` resolves candidates from `--urls`, a harness-supplied JSON candidates file, then configured search providers, and writes one report under `state/reports/`.
+**2. Capture research sources.** `jds ingest` fetches URLs behind the SSRF guard and stores immutable raw snapshots. `jds research` resolves candidates from `--urls`, a harness-supplied candidates file (JSON URLs/objects or one URL per line), then configured search providers, and writes one report under `state/reports/`.
 
 ```bash
 jds ingest https://example.com/article --json
@@ -155,7 +155,7 @@ jds artifact open ARTIFACT_ID --file index.html --json
 jds serve
 ```
 
-Experiment bundles record an entry command, inputs, declared outputs, a redacted environment snapshot, logs, timing, and checksums. Runs are explicit (`jds artifact run ID`), use no shell, and never run automatically on create or view. `jds artifact create --version-of ID` appends an immutable version; `show`, `open`, and `run` accept `--version N` and default to the latest.
+Experiment bundles record an entry command, inputs, declared outputs, a redacted environment snapshot, logs, timing, and checksums. Stored files live under `versions/<n>/files/` and existing `--input` files are copied there too; entry commands run from `versions/<n>/`, so refer to stored files as `files/<name>`. Runs are explicit (`jds artifact run ID`), use no shell, and never run automatically on create or view. `jds artifact create --version-of ID` appends an immutable version; `show`, `open`, and `run` accept `--version N` and default to the latest. Run outputs remain in the version directory with checksums recorded in the run record.
 
 **7. Export, restore, and inspect.** `jds export` writes a portable archive of vaults, graph, artifacts, audit log, persisted reports, handoff, and config without environment secrets. `jds restore` verifies hashes and restores only into an empty or uninitialized workspace.
 
@@ -265,12 +265,13 @@ ruff format --check src tests
 
 Latest verified evidence for this repository:
 
-- **180 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
+- **186 tests passing**; `ruff check` and `ruff format --check` clean; bytecode compile clean.
 - **Frozen contract:** 74 decisions, 0 open; 139 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` and `spec-diff.py --strict` PASS.
 - **Acceptance coverage:** 139/139 criteria accounted by `ac-runner.py coverage`.
-- **Browser:** 22/22 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout, theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
+- **Browser:** 23/23 Playwright checks and 10/10 Webtap flow steps (`spec/flows/gallery_audit.json`) pass, including auth, 360px layout (including wrapped experiment checksums), theme persistence, sandboxed previews, source cards, experiment logs/checksums, and audit views.
 - **Performance:** search p95 374.6 ms on 10,000 cards with 50,000 edges; gallery p95 42.9 ms on 500 artifacts; `jds check` 0.46 s on the 10k/50k fixture.
 - **Fresh-subagent resume acceptance:** PASS.
+- **Fresh-user acceptance round:** four fresh subagent user lanes tested a clean clone and isolated virtualenv across core memory, research/verification, artifacts/viewer, and cross-session handoff; all workflows passed after fixing the reported human-output, candidates-file, Bing URL, experiment input, and narrow-viewer issues.
 - **Packaging:** wheel build and clean-venv install + `jds init`/`jds check` PASS.
 
 Full evidence summaries and open loops are in [TEST_NOTES.md](TEST_NOTES.md), [reports/final-report.md](reports/final-report.md), and [reports/beta-report.md](reports/beta-report.md).

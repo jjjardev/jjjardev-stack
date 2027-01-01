@@ -295,6 +295,48 @@ def _initial_checksums(
     return checksums
 
 
+def _include_input_files(
+    prepared_files: list[dict[str, Any]], input_paths: list[str]
+) -> list[dict[str, Any]]:
+    """Copy existing declared input files into the version bundle under their basenames."""
+    out = list(prepared_files)
+    by_path = {entry["path"]: entry for entry in out}
+    for raw in input_paths:
+        source = Path(raw).expanduser()
+        try:
+            if not source.is_file():
+                continue
+        except OSError:
+            continue
+        rel = _normalize_rel_path(source.name, field="input file name")
+        if rel == ".env" or rel.startswith(".env."):
+            raise UsageError(
+                "secret environment files (.env, .env.*) are not accepted as inputs"
+            )
+        try:
+            data = source.read_bytes()
+        except OSError:
+            continue
+        digest = _sha256_hex(data)
+        existing = by_path.get(rel)
+        if existing is not None:
+            if existing["sha256"] != digest:
+                raise UsageError(
+                    f"input file {raw} collides with artifact file {rel} (different content)"
+                )
+            continue
+        entry = {
+            "path": rel,
+            "data": data,
+            "sha256": digest,
+            "bytes": len(data),
+            "media_type": _media_type(rel),
+        }
+        out.append(entry)
+        by_path[rel] = entry
+    return out
+
+
 def _build_experiment(
     artifact_type: str,
     entry_command: Any,
@@ -632,6 +674,10 @@ def create_artifact(
     experiment = _build_experiment(
         artifact_type, entry_command, inputs, outputs, prepared
     )
+    if experiment is not None:
+        prepared = _include_input_files(prepared, experiment["inputs"])
+        for entry in prepared:
+            experiment["initial_checksums"].setdefault(entry["path"], entry["sha256"])
     timestamp = now_iso()
 
     if version_of is not None:
