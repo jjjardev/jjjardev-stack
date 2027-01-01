@@ -164,6 +164,23 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 - CI: runs `53120336463` (`main`) and `53120340430` (tag `v0.1.4`) PASS with jobs `test (3.11)`, `test (3.12)`, and `extras`.
 - Remaining from the improvement briefs (not in 0.1.4): Tier-1 crash-intent staging (S2-05/C1-3), plugin wiring (S2-06/C2-09), schema migrations; retrieval benchmark; quality-gate tooling (coverage/type/property); scale probe; importers; module split; resume script; encrypted export; handoff lanes decision implementation; shared viewer token/status; secret scan in `jds check`; `jds status`; duplicate-claim advisory. Tracked in temporary memories `tmp_01MB8909SSG1NEAXTAWDSE4YPB` and `tmp_01MB890CTX8WC1VEDAXTJZ5781` (expire 2027-01-08).
 
+## v0.1.5 release — low-risk usability, hygiene, and observability batch (2027-01-01)
+
+- Contract amendment: frozen spec revision 7 (SHA-256 `b0da36d1e39916dc6b2c75924ea137e4ad2ebbd3e122ed87936787640a52850a`), decisions D81–D86 (86 total, 0 OPEN), 162 acceptance criteria; verify-spec-outputs/strict-new-ac, spec-diff/strict, gate-check, ac-runner coverage 162/162 PASS.
+- Delivered the selected quick low-risk batch:
+  - `jds resume` recent-activity warning on stderr when audit records from the last 5 minutes carry a harness/session identity different from current `JDS_AGENT`/`JDS_SESSION` (stdout/JSON unchanged).
+  - `jds init --refresh-docs` refreshes only `SKILL.md`, `AGENTS.md`, `skill_reference/*.md` from installed package runtime docs without changing vault/config/handoff/artifacts; `jds check` warns on docs drift.
+  - `jds check` non-fatal stderr warnings for unredacted token/secret patterns in non-raw memory cards and text artifact files; JSON/exit unchanged.
+  - `jds status` read-only orientation summary (workspace, version, docs version/drift, handoff summary/error, stale handoff cards, recent audit activity, lock busy, viewer status); no audit write.
+  - `jds claim add` duplicate advisory on `(raw_id, normalized quote)` returning existing claim with stderr warning; `--force` stores a duplicate.
+  - `jds serve --status` with a mode-0600 runtime status file outside the workspace; `serve` writes/removes it; shared viewer token docs in `skill_reference/multi-harness.md`.
+  - Scripted resume-contract regression test (`tests/test_low_risk_batch.py`): max 5-card pack <=6000 chars, active references, stale-reference guard.
+- Files/tests: `src/jjjardev_stack/{docs,status}.py`, updates to `audit.py`, `lock.py`, `security.py`, `research.py`, `webapp.py`, `cli.py`; `tests/test_low_risk_batch.py`; 221 tests collected (extras skip in core matrix, extras job runs all).
+- Release commit `e6cbd7e`; tag `v0.1.5`; release https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.5; assets `jjjardev_stack-0.1.5-py3-none-any.whl` (165,149 bytes, sha256 `eda1b4cbc2cf193946a063072ea8bd1d77cfb8d36d3abd8c9c3dfa49d0a68431`) and `SHA256SUMS`.
+- Validation: ruff check/format, compileall, 221 tests, spec gates PASS; clean-venv install + init/check/status PASS.
+- Install chain: downloaded wheel + `SHA256SUMS` verified, installed → `jds 0.1.5`; global skill updated → `version: "0.1.5"`, `SKILL.md` matches repo; workspace docs refreshed with `jds init --refresh-docs` (SKILL/AGENTS/cli/handoff/multi-harness/security updated) and `jds status` shows docs drift []; `jds check` clean; handoff valid.
+- CI: runs `53121964836` (`main`) and `53121968213` (tag `v0.1.5`) PASS with `test (3.11)`, `test (3.12)`, and `extras` jobs.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -175,4 +192,4 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
 8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval, v0.1.1 followed explicit approval for the friction fixes, v0.1.2 shipped the memory-cadence docs update, and v0.1.3 followed explicit approval for curation/freshness/token-hygiene fixes.
 9. Semantic quality (`what` a card says, not just length or recency) remains writer discipline: the system enforces visibility, pagination, and 30-day freshness surfacing (`--stale-days`, `memory confirm`, resume warning) but does not judge prose quality or completeness.
-10. Improvement-brief items beyond v0.1.4 Tier 0 remain open: crash-intent staging, plugin wiring, schema migrations, retrieval benchmark, quality gates, scale probe, importers, module split, resume script, optional encryption, handoff lanes, shared viewer token/status, secret scan in `jds check`, `jds status`, and duplicate-claim advisory.
+10. Improvement-brief items still open after v0.1.5: crash-intent staging, plugin wiring, schema migrations, retrieval benchmark, quality gates (coverage/type/property), 50k scale probe, verification-safe importers, module split, optional encrypted export, and handoff lanes implementation (one-handoff-per-workspace rule documented). Quick low-risk items are shipped in v0.1.5 (recent activity, docs refresh/drift, secret scan, `jds status`, duplicate-claim advisory, `serve --status`, resume-contract test).
