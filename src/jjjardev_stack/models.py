@@ -37,6 +37,11 @@ def now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def now_iso_precise() -> str:
+    """UTC ISO timestamp with microseconds for compare-and-swap tokens."""
+    return datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
 def parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(value)
 

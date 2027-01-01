@@ -41,9 +41,14 @@
       return;
     }
     var label = LABELS[theme] || LABELS.system;
+    var index = THEMES.indexOf(theme);
+    if (index === -1) {
+      index = 0;
+    }
+    var nextLabel = LABELS[THEMES[(index + 1) % THEMES.length]] || LABELS.system;
     button.dataset.theme = theme;
-    button.setAttribute("aria-label", "Theme: " + label + " (click to switch)");
-    button.title = "Theme: " + label;
+    button.setAttribute("aria-label", "Theme: " + label + " — switch to " + nextLabel);
+    button.title = "Theme: " + label + " — switch to " + nextLabel;
     var slot = button.querySelector("[data-theme-label]");
     if (slot) {
       slot.textContent = label;

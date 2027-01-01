@@ -23,7 +23,7 @@ jds init
 jds check
 jds export --out PATH
 jds restore PATH
-jds log [--tail N] [--json]
+jds log [--tail N] [--since ISO] [--actor A] [--action X] [--status S] [--harness H] [--json]
 
 jds memory add {short_term|long_term|temporary} [--headline TEXT] [--abstract TEXT]
                [--body TEXT|--body-file PATH] [--tag TAG]... [--project NAME]
@@ -33,6 +33,7 @@ jds memory show ID [--body]
 jds memory list [--type TYPE] [--tag TAG] [--project NAME] [--all]
                 [--limit N] [--offset N] [--stale-days N]
 jds memory update ID [--headline TEXT] [--abstract TEXT] [--body TEXT] [--importance N] [--pinned]
+jds memory confirm ID
 jds memory supersede OLD_ID --headline TEXT --abstract TEXT --body TEXT [--from-claim ID]...
                    [--tag TAG]... [--project NAME] [--importance 0..1] [--confidence 0..1]
 jds memory delete ID --yes
@@ -54,6 +55,7 @@ jds audit [--all | --id ID]
 
 jds handoff show
 jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TEXT]
+                [--expect UPDATED_AT]
 jds handoff validate
 jds resume [--open N]
 
@@ -78,7 +80,7 @@ In the synopsis, `...` means the preceding argument or flag is repeatable, and `
 | `jds check` | Verifies SQLite integrity, chunk hashes and raw reconstruction, FTS and vector consistency, endpoint existence for active graph edges only, artifact manifest file hashes, and handoff references. Inactive historical edges are exempt. | 0 clean; 1 any defect, naming the failing ID. Writes to an affected corrupt vault refuse with exit 1; no silent repair. |
 | `jds export --out PATH` | Writes one portable tar.gz archive containing the five vaults, graph, artifacts, audit log, persisted reports (with hash verification), handoff, and config without environment secrets. The explicit `--out` path may be inside or outside the workspace; write errors and directories exit 2 cleanly. | 0 on valid workspace; 2 for an unusable output path. |
 | `jds restore PATH` | Verifies archive hashes and restores state, including persisted reports, only into an empty or uninitialized workspace. Reproduces every memory ID. Directory entries in a repacked tar archive are ignored; symlink/hardlink or non-data members are rejected. The restored workspace contains vault state, artifacts, reports, handoff, and config; run `jds init` afterward to install runtime docs (`AGENTS.md`, `SKILL.md`, `skill_reference/`) without touching restored state. | 0; 2 into a populated workspace without changing files. |
-| `jds log [--tail N]` | Reads the append-only audit log. Under `--json` each record has `timestamp`, `actor`, `action`, `target_ids`, `sources`, `status`, `error`, and `details`. No command edits or deletes entries. `--tail` must be a non-negative integer (exit 2 when negative). | 0; 2 for invalid --tail. |
+| `jds log [--tail N] [--since ISO] [--actor A] [--action X] [--status S] [--harness H]` | Reads the append-only audit log. Under `--json` each record has `timestamp`, `actor`, `action`, `target_ids`, `sources`, `status`, `error`, and `details`. No command edits or deletes entries. `--tail` must be a non-negative integer; filters `--actor`, `--action`, `--status`, and `--harness` match case-insensitively (harness against `details.harness`); `--since` accepts ISO 8601 and rejects invalid timestamps with exit 2. When `JDS_AGENT` (and optional `JDS_SESSION`) is set in the environment, new audit records include sanitized `details.harness` / `details.session_id`. | 0; 2 for invalid --tail or --since. |
 
 Each persisted report under `state/reports/` is named with the report's `rep_` identifier and a `.json` suffix; reports are retained until explicit deletion and are included in export and restore.
 
@@ -92,6 +94,7 @@ Each persisted report under `state/reports/` is named with the report's `rep_` i
 | `jds memory show ID [--body]` | Returns the memory card by default; `--body` includes the full body. Type-specific metadata is included: raw captures expose source/final URL, fetch metadata, content hash, size, extraction status, extractor, and chunk manifest; distilled claims expose raw ID, source URL, quote, offsets, and audit fields. | 0; 1 when the ID is not found. |
 | `jds memory list [--type TYPE] [--tag TAG] [--project NAME] [--all] [--limit N] [--offset N] [--stale-days N]` | Lists memory cards, never bodies. Defaults to active cards only (same visibility as default search: promoted short-term, archived short-term, superseded long-term, and expired temporary cards are hidden). `--all` includes retained inactive cards; `--limit N` and `--offset N` paginate after filtering and sorting; `--stale-days N` filters to active asserted cards whose `updated_at` is older than N days so personal facts can be re-checked. `jds memory show ID` includes `promoted_to` for a promoted short-term record. | 0; 2 for invalid limit/offset/stale-days. |
 | `jds memory update ID ...` | Mutates only `short_term` and `temporary` records. Accepts `--headline`, `--abstract`, `--body`, `--importance`, and `--pinned`. `raw`, `distilled`, and `long_term` reject field mutation; long-term changes go through supersession. | 0; 1 for immutable types; 2 for invalid input. |
+| `jds memory confirm ID` | Refreshes `updated_at` on an active `short_term` or `long_term` `personal_memory` record without rewriting content, appends a `memory.confirm` audit record, and returns the card. Rejects `raw`, `distilled`, `research_fact`, inactive, and missing records. | 0; 1 when unsupported, inactive, or not found. |
 | `jds memory supersede OLD_ID ...` | Creates a new active long-term record with a new ID that inherits the old record's `kind`. `--headline`, `--abstract`, and `--body` are required. Copies old tags, project, importance, and confidence unless overridden; a supplied `--tag` replaces the inherited tag set. Verification is never CLI-overridable: derived from verified claims for `research_fact`, `asserted` for `personal_memory`. Adds `supersedes` and `superseded_by` edges; the old record is kept with status `superseded`. | 0; 1 for a `research_fact` without valid verified claim evidence; 2 for `--from-claim` on a `personal_memory` or invalid input. |
 | `jds memory delete ID --yes` | Removes the record and its incident active edges in one commit; inactive historical edges remain exempt from integrity checks; appends a tombstone audit record. | 0; 1 when the ID is not found. |
 
@@ -128,7 +131,7 @@ Verification transitions, solver rules, report schema, and candidate statuses ar
 | Command | Behavior | Exit codes |
 |---|---|---|
 | `jds handoff show` | Shows the current `HANDOFF.json` record after schema and reference validation. | 0 only when schema-valid and all references active; 1 for stale references; 2 for schema violations. |
-| `jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TEXT]` | Writes a pointer-only handoff. `task` at most 80 characters; at most 5 `--memory` entries, order preserved; each `why` at most 120 characters; `next_action` and `gate` at most 160 characters; all values single-line strings; unknown fields rejected. References must be active memory records. | 0; 1 for missing, expired, superseded, archived, or promoted references; 2 for schema violations or more than 5 entries, leaving the previous `HANDOFF.json` intact. |
+| `jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TEXT] [--expect UPDATED_AT]` | Writes a pointer-only handoff. `task` at most 80 characters; at most 5 `--memory` entries, order preserved; each `why` at most 120 characters; `next_action` and `gate` at most 160 characters; all values single-line strings; unknown fields rejected. References must be active memory records. With `--expect`, writes only when the current handoff `updated_at` equals the supplied value; a mismatch exits 1 without changing the file (re-run `jds resume` and retry). | 0; 1 for missing, expired, superseded, archived, or promoted references or a stale `--expect`; 2 for schema violations or more than 5 entries, leaving the previous `HANDOFF.json` intact. |
 | `jds handoff validate` | Validates the schema and every memory reference. | 0 only when schema-valid and all references active; 1 when a reference is missing, expired, superseded, archived, or promoted; 2 for schema violations. |
 | `jds resume [--open N]` | Validates the handoff, then prints the handoff plus memory cards only, never bodies. `--open N` accepts 0 through 3 and prints at most N bodies outside the card budget. | 0; 1 without printing cards when validation fails; 2 when N is greater than 3 or below 0. |
 

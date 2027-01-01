@@ -3,7 +3,7 @@
 - Lane: `greenfield`
 - Risk tier: `Full` (greenfield, auth/secrets, SSRF/network, untrusted HTML/SVG, parsers)
 - Stage and gate status: Stage 0/1 frozen rev 5; Stage 2 complete (`3bc4101`); Stage 4 Full audit + fix complete (`74f6b54`, `d5c925f`); Stage 5 design swarm + polish complete (`b933f59`); Stage 6 package built; Stage 6b/7 automated acceptance and Oracle-delegated fresh-subagent acceptance complete; Stage 8 fresh-user acceptance rounds fixed (`34c18ca`, `e09208f`, `c039c1a`); Stage 9 complete — public GitHub repo `https://github.com/jjjardev/jjjardev-stack`, releases `v0.1.0` (`https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.0`), `v0.1.1` (`https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.1`), `v0.1.2` (`https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.2`), and `v0.1.3` (`https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.3`) published with wheels + `SHA256SUMS`; CI passed on Python 3.11/3.12.
-- Contract: `spec/spec.md` - FROZEN revision 5 - SHA-256: `d1a8556fcaccbf74e914df0958dccfc6e3ba1d5d52afba367fba0e6c517c4c96`
+- Contract: `spec/spec.md` - FROZEN revision 6 - SHA-256: `ecb9ae037bf9088b976d030a639eeb0ecc735fb5af4fca75d86665f31e4b013e`
 - Baseline pin: release tag `v0.1.3` (commit `c38acba`; post-release docs record follows)
 - Open items: 0 OPEN in `spec/decisions.md`; 4 deferred Stage 4 findings recorded in `spec/audit-findings.json` (S2-05/C1-3 atomic crash-intent staging; S2-06/C2-09 fetcher/parser/embedder/renderer plugin wiring); one deferred design nit D2-17 (theme button announces current theme, not next state)
 - Next brief: `review the published v0.1.3 release and choose the next increment; do not auto-publish future releases without approval`

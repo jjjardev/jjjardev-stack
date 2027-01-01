@@ -4,8 +4,8 @@
 |---|---|
 | Artifact | jjjardev-stack: local-first verified memory, research, handoff, and artifact system |
 | Date | 2027-01-01 |
-| Status | FROZEN (revision 5) |
-| Decisions | 74 (D1 to D74), 0 OPEN |
+| Status | FROZEN (revision 6) |
+| Decisions | 80 (D1 to D80), 0 OPEN |
 | Completeness at draft | 100% |
 | Skill version | 0.19.0 |
 | Author | Jessie James T. Jarder |
@@ -325,7 +325,10 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.1.9. `jds check` verifies SQLite integrity, chunk hashes and raw reconstruction, FTS/vector consistency, endpoint existence for active graph edges only, artifact manifest file hashes, and handoff references; it exits 0 when clean and 1 when any defect exists. (D23) (D32) (D36) (D39) (D55)
 3.1.10. `jds export --out PATH` writes a portable tar.gz archive containing the five vaults, graph, artifacts, audit log, persisted reports, handoff, and config without environment secrets; `jds restore PATH` verifies archive hashes and restores reports with all other state only into an empty or uninitialized workspace. (D17) (D52) (D66) (D72)
 3.1.11. Missing optional extras never prevent core vault, memory, graph, handoff, artifact metadata, or web operations; unsupported document parsing or dense embedding reports the missing extra explicitly. (D39) (D50)
-3.1.12. `jds log [--tail N] [--json]` reads the append-only audit log and exposes no command that edits or deletes its entries. (D38)
+3.1.12. `jds log [--tail N] [--since ISO] [--actor A] [--action X] [--status S] [--harness H] [--json]` reads the append-only audit log, filters case-insensitively on actor, action, status, and harness (`details.harness`), rejects an invalid `--since` timestamp with exit 2, and exposes no command that edits or deletes entries. (D38) (D79)
+3.1.13. State-changing CLI commands serialize through an exclusive advisory lock on `<workspace>/.jds.lock`; the default wait is 5 seconds with a `JDS_LOCK_TIMEOUT` override, timeout exits 1 with a retry instruction, and readers remain lock-free. (D77)
+3.1.14. When `JDS_AGENT` or `JDS_SESSION` is set, audit records include sanitized `details.harness` and `details.session_id` values; unset variables add nothing. (D79)
+3.1.15. Non-research memory writes redact URL `?token=` values, `JDS_WEB_TOKEN` assignments, bearer/authorization strings, and secret-named environment values before storage. (D80)
 
 ### 3.2 Vaults, memory records, and cards
 
@@ -342,6 +345,7 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.2.11. `jds memory update` mutates only short-term and temporary records; raw, distilled, and long-term records reject field mutation with exit 1, and long-term changes go through supersession. (D20) (D23) (D26)
 3.2.12. Creation defaults, promotion inheritance, and supersession inheritance follow section 2.11; an explicit flag overrides the default for that field only, and verification is never CLI-overridable. (D62) (D70)
 3.2.13. Raw snapshots created by `ingest` or `research` use the raw defaults in section 2.11, distilled claims use the claim defaults, and artifact `verification_status` follows the source-verification mapping in section 2.7. (D71)
+3.2.14. `jds memory list` defaults to active cards only matching default search visibility, `--all` includes retained inactive cards, `--limit` and `--offset` paginate the filtered sorted result, and `--stale-days N` filters to active asserted cards whose `updated_at` is older than N days. (D75)
 
 ### 3.3 Lifecycle, consolidation, and supersession
 
@@ -356,6 +360,7 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.3.9. `jds memory supersede <old-id>` creates a new long-term record that inherits the prior `kind`; `--tag` replaces inherited tags, `--project`, `--importance`, and `--confidence` override their inherited values, verification is derived from evidence for `research_fact` and stays `asserted` for `personal_memory`, and the successor satisfies that kind's evidence rules, adds `supersedes` and `superseded_by` edges, keeps the old record with status `superseded`, and excludes superseded records from default search. (D20) (D29) (D62) (D70)
 3.3.10. Contradictions are stored as explicit `contradicts` edges; the system never auto-resolves a contradiction or hides an active conflicting record without a supersession decision. (D20) (D21)
 3.3.11. Long-term memories are never auto-deleted by decay; only explicit deletion removes them. (D25)
+3.3.12. `jds memory confirm ID` refreshes `updated_at` on an active `short_term` or `long_term` `personal_memory` record without rewriting content, appends a `memory.confirm` audit record, and rejects `raw`, `distilled`, `research_fact`, inactive, or missing records with exit 1. (D76)
 
 ### 3.4 Graph and retrieval
 
@@ -399,6 +404,9 @@ Candidate status values are `ingested`, `cached`, `blocked`, `failed`, and `unsu
 3.6.5. `jds handoff validate` exits 0 only for a schema-valid handoff whose references are all active; `jds resume` performs the same validation and exits 1 without printing cards when validation fails. (D36)
 3.6.6. `jds resume` prints the handoff plus memory cards only, never bodies; `--open N` accepts 0 through 3 and prints at most N bodies outside the card budget, while N greater than 3 exits 2; the card-pack target is defined in PT-2. (D26) (D27) (D37) (D58)
 3.6.7. Artifact bodies are never loaded into agent context by default: `artifact list`, `artifact show`, and `artifact list --query` return metadata only; a body is exposed only by `jds artifact open` or the browser viewer. (D1) (D32) (D54)
+3.6.8. `jds handoff set --expect UPDATED_AT` writes only when the current handoff `updated_at` equals the supplied microsecond-precision value; a mismatch exits 1 without changing `HANDOFF.json`. (D78)
+3.6.9. One active handoff belongs to one workspace and active task; concurrent projects use separate workspaces. (D78)
+3.6.10. `jds resume` warns on stderr when a referenced asserted card is older than 30 days without changing stdout or JSON. (D75)
 
 ### 3.7 Artifacts and experiments
 
@@ -510,15 +518,17 @@ jds init
 jds check
 jds export --out PATH
 jds restore PATH
-jds log [--tail N] [--json]
+jds log [--tail N] [--since ISO] [--actor A] [--action X] [--status S] [--harness H] [--json]
 
 jds memory add <short_term|long_term|temporary> [--headline TEXT] [--abstract TEXT]
                [--body TEXT|--body-file PATH] [--tag TAG]... [--project NAME]
                [--importance 0..1] [--confidence 0..1] [--ttl-hours N]
                [--from-claim ID]...
 jds memory show ID [--body]
-jds memory list [--type TYPE] [--tag TAG] [--project NAME]
+jds memory list [--type TYPE] [--tag TAG] [--project NAME] [--all]
+                [--limit N] [--offset N] [--stale-days N]
 jds memory update ID [--headline TEXT] [--abstract TEXT] [--body TEXT] [--importance N] [--pinned]
+jds memory confirm ID
 jds memory supersede OLD_ID --headline TEXT --abstract TEXT --body TEXT [--from-claim ID]...
                    [--tag TAG]... [--project NAME] [--importance 0..1] [--confidence 0..1]
 jds memory delete ID --yes
@@ -540,6 +550,7 @@ jds audit [--all | --id ID]
 
 jds handoff show
 jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TEXT]
+                [--expect UPDATED_AT]
 jds handoff validate
 jds resume [--open N]
 
@@ -672,6 +683,12 @@ Full entries live in `spec/decisions.md`. Index by decision number:
 - D72. Persisted reports included in workspace layout, export, and restore.
 - D73. Personal memory may be superseded by another personal memory; verification stays asserted and `--from-claim` is rejected.
 - D74. Pre-freeze abstract shown and Oracle confirmed.
+- D75. Memory list defaults to active visibility with `--all`, pagination, and `--stale-days`; resume warns on stale asserted handoff cards.
+- D76. `jds memory confirm ID` refreshes review timestamps for active asserted cards with an audit record.
+- D77. State-changing CLI commands serialize through `.jds.lock` with timeout retry behavior; readers stay lock-free.
+- D78. `jds handoff set --expect` compare-and-swap guard; one active handoff per workspace.
+- D79. Audit harness/session identity env fields and `jds log` filters.
+- D80. Memory writes redact viewer tokens and secret-like values.
 
 ## 7. Acceptance Criteria
 
@@ -836,6 +853,19 @@ Each criterion is a single testable claim. All criteria apply in Stage 7 accepta
 - AC-137. `jds restore` restores a report file from an exported archive. (D17) (D72)
 - AC-138. `jds memory supersede` on a personal_memory record creates an active personal_memory successor. (D20) (D62) (D70) (D73)
 - AC-139. `jds memory supersede --from-claim` on a personal_memory record exits 2. (D73)
+- AC-140. `jds memory list` omits retained inactive cards by default. (D75)
+- AC-141. `jds memory list --all` includes promoted short-term cards. (D75)
+- AC-142. `jds memory list --limit 1` returns at most one card. (D75)
+- AC-143. `jds memory list --stale-days 30` returns active asserted cards older than 30 days. (D75)
+- AC-144. `jds memory confirm ID` updates `updated_at` on an active short-term card. (D76)
+- AC-145. `jds memory confirm ID` exits 1 for a temporary card. (D76)
+- AC-146. A workspace lock timeout exits 1 with a retry message. (D77)
+- AC-147. `jds handoff set --expect` with a stale timestamp exits 1 without changing `HANDOFF.json`. (D78)
+- AC-148. `JDS_AGENT` is recorded in audit `details.harness` when set. (D79)
+- AC-149. `jds log --harness NAME` returns only records with that harness. (D79)
+- AC-150. `jds memory list --stale-days 30` returns nothing after `jds memory confirm` refreshes an old asserted card. (D75) (D76)
+- AC-151. `jds log --since` exits 2 for an invalid timestamp. (D79)
+- AC-152. A memory add redacts a `?token=` URL parameter before storage. (D80)
 
 ## 8. Performance Targets
 

@@ -696,6 +696,71 @@
       "ac": "AC-139",
       "kind": "manual",
       "reason": "tests/ + evidence/stage7/"
+    },
+    {
+      "ac": "AC-140",
+      "kind": "manual",
+      "reason": "tests/test_curation_fixes.py + tests/test_research.py"
+    },
+    {
+      "ac": "AC-141",
+      "kind": "manual",
+      "reason": "tests/test_curation_fixes.py + tests/test_research.py"
+    },
+    {
+      "ac": "AC-142",
+      "kind": "manual",
+      "reason": "tests/test_curation_fixes.py + tests/test_research.py"
+    },
+    {
+      "ac": "AC-143",
+      "kind": "manual",
+      "reason": "tests/test_curation_fixes.py + tests/test_research.py"
+    },
+    {
+      "ac": "AC-144",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py + tests/test_curation_fixes.py"
+    },
+    {
+      "ac": "AC-145",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-146",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-147",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-148",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-149",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-150",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-151",
+      "kind": "manual",
+      "reason": "tests/test_concurrency.py"
+    },
+    {
+      "ac": "AC-152",
+      "kind": "manual",
+      "reason": "tests/test_curation_fixes.py"
     }
   ]
 }

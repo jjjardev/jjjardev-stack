@@ -3,9 +3,9 @@
 Project: jjjardev-stack
 Started: 2027-01-01
 Skill version: 0.19.0
-Completeness history: 2027-01-01 Round 0: 0% (interview not started); 2027-01-01 Round 1: 100% (all 10 areas resolved); 2027-01-01 Round 2: 100% (full-scope direction confirmed); 2027-01-01 Round 3: 100% (cold-review revisions logged); 2027-01-01 Round 4: 100% (disposition-loop revisions logged); 2027-01-01 Round 5: 100% (personal-memory supersession clarification); 2027-01-01 Round 6: 100% (pre-freeze abstract confirmed; spec frozen)
+Completeness history: 2027-01-01 Round 0: 0% (interview not started); 2027-01-01 Round 1: 100% (all 10 areas resolved); 2027-01-01 Round 2: 100% (full-scope direction confirmed); 2027-01-01 Round 3: 100% (cold-review revisions logged); 2027-01-01 Round 4: 100% (disposition-loop revisions logged); 2027-01-01 Round 5: 100% (personal-memory supersession clarification); 2027-01-01 Round 6: 100% (pre-freeze abstract confirmed; spec frozen); 2027-01-01 Round 7: 100% (post-release curation, freshness, multi-harness, and redaction amendments logged; revision 6 frozen)
 Status: FROZEN
-Decisions: 74 total, 0 OPEN
+Decisions: 80 total, 0 OPEN
 
 - D1 [DECIDED] Artifacts are not loaded into agent context by default; an artifact body is read only when the task genuinely requires it, while artifact metadata may be listed to locate candidates — source: user message, round 0
 - D2 [INFERRED] The system is named jjjardev-stack and its project workspace is /home/jjjarder/Desktop/PROJECTS/JJJARDEV/jjjardev_stack — source: seed, round 0
@@ -82,3 +82,9 @@ Decisions: 74 total, 0 OPEN
 - D72 [DECIDED] Persisted reports under `state/reports/rep_<ulid>.json` are part of the workspace layout, included in `jds export` with hash verification, and restored by `jds restore` — source: cold review disposition N3, round 4
 - D73 [DECIDED] A `personal_memory` long-term record may be created by consolidation or by superseding an existing `personal_memory`; its successor keeps `kind` `personal_memory` and `verification` `asserted`, cannot serve as research evidence, and rejects `--from-claim` with exit 2 — source: cold review disposition N4, round 5
 - D74 [DECIDED] Pre-freeze abstract shown and Oracle confirmed — source: pre-freeze abstract, round 6
+- D75 [DECIDED] `jds memory list` defaults to active visibility matching default search; `--all` includes retained inactive history; `--limit`/`--offset` paginate after filtering; `--stale-days N` filters active asserted cards older than N days; `jds resume` warns on stderr for handoff-referenced asserted cards older than 30 days without changing stdout/JSON — source: shared-memory improvement briefs, round 7
+- D76 [DECIDED] `jds memory confirm ID` refreshes `updated_at` on an active `short_term` or `long_term` `personal_memory` record without rewriting content, appends a `memory.confirm` audit record, and rejects `raw`, `distilled`, `research_fact`, inactive, or missing records with exit 1 — source: shared-memory improvement briefs, round 7
+- D77 [DECIDED] State-changing CLI commands serialize through an exclusive advisory workspace lock on `<workspace>/.jds.lock` with a default 5-second wait (`JDS_LOCK_TIMEOUT` override); timeout exits 1 with retry text and readers stay lock-free — source: shared-memory improvement briefs, round 7
+- D78 [DECIDED] `jds handoff set --expect UPDATED_AT` writes only when the current handoff `updated_at` matches the microsecond-precision token and otherwise exits 1 without changing `HANDOFF.json`; one active handoff belongs to one workspace and concurrent projects use separate workspaces (no lanes in v1) — source: shared-memory improvement briefs, round 7
+- D79 [DECIDED] Sanitized `JDS_AGENT`/`JDS_SESSION` values are recorded in audit `details.harness`/`details.session_id`; `jds log` filters by `--since`, `--actor`, `--action`, `--status`, and `--harness`, with invalid `--since` exiting 2 — source: shared-memory improvement briefs, round 7
+- D80 [DECIDED] Non-research memory writes redact URL `?token=` values, `JDS_WEB_TOKEN` assignments, bearer/authorization strings, and secret-named environment values before storage — source: shared-memory improvement briefs, round 7

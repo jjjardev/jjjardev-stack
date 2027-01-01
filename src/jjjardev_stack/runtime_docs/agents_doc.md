@@ -34,7 +34,8 @@ overwrite existing state or write secrets to files.
   for in-progress context; long-term research facts only from verified claims)
   and refresh the handoff. Checkpoint at milestones during long tasks so a
   fresh session can resume from the cards and handoff alone.
-- **Review asserted memory while it is still fresh.** Run `jds memory list --stale-days 30` periodically and re-check or refresh asserted personal facts; keep tokenized viewer URLs out of memory (the CLI redacts tokens on write).
+- **Review asserted memory while it is still fresh.** Run `jds memory list --stale-days 30` periodically and re-check or refresh asserted personal facts (`jds memory confirm ID` refreshes the review timestamp); keep tokenized viewer URLs out of memory (the CLI redacts tokens on write).
+- **Coordinate in shared workspaces.** `jds` serializes state-changing commands with `.jds.lock`; pass `jds handoff set --expect UPDATED_AT` from `jds resume` when another harness may have updated the handoff, and re-run `jds resume` on an exit-1 conflict. Set `JDS_AGENT` for audit identity. Keep one active task per workspace; use separate workspaces for concurrent projects. See `skill_reference/multi-harness.md`.
 - **Never push or publish without the human owner's explicit instruction.**
 - **TAM compatibility never edits TAM.** Compatibility comes only through this
   stack's own interfaces.

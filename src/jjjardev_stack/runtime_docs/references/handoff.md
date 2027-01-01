@@ -48,6 +48,7 @@ jds handoff set --task TEXT [--memory ID:WHY]... [--next-action TEXT] [--gate TE
 
 - Writes `HANDOFF.json` with the supplied task, ordered memory references and reasons, optional next action, and optional gate.
 - Each `--memory` value is `ID:WHY`; the flag is repeatable, up to five entries.
+- `--expect UPDATED_AT` writes only if the current `HANDOFF.json` `updated_at` equals the supplied value; otherwise exit 1 with `handoff changed since you last read it` and no change. Re-run `jds resume` and retry with the fresh timestamp. In a shared workspace, one active task per workspace; use separate workspaces for concurrent projects (see `multi-harness.md`).
 - Violations exit 2 and leave the previous `HANDOFF.json` intact: task over 80 characters, more than 5 memory entries, a reason over 120 characters, next action or gate over 160 characters, multi-line values, or an unknown/invalid field. Validation errors include the actual length/count and the limit (for example `next_action is 168 characters; maximum is 160` or `handoff holds at most 5 memory entries (got 6)`), so no external character-counting helper is needed.
 - The five-entry cap is deliberate: the handoff is a pointer record sized to the resume-pack budget, not a full index. Keep additional active memories linked to one of the handoff memories and reachable through `jds search` or graph activation instead of extending the cap.
 - References that are missing, expired, superseded, archived, or promoted exit 1.

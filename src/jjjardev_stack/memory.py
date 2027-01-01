@@ -540,6 +540,39 @@ def list_memories(
     return cards
 
 
+def confirm_memory(
+    store: VaultStore,
+    memory_id: str,
+    *,
+    actor: str = "agent",
+) -> dict[str, Any]:
+    """Refresh updated_at on an active asserted short-term or personal memory."""
+    found = _find_memory(store, memory_id)
+    if found is None:
+        raise DomainError(f"memory not found: {memory_id}")
+    vault, row = found
+    if vault not in ("short_term", "long_term"):
+        raise DomainError(f"memory type {vault} does not support confirm: {memory_id}")
+    if vault == "long_term" and row.get("kind") != "personal_memory":
+        raise DomainError(
+            f"memory {memory_id} is a research_fact; confirm applies only to asserted memory"
+        )
+    status = row.get("status")
+    if status != "active":
+        raise DomainError(f"memory {memory_id} is {status}, not active")
+    now_str = now_iso()
+    with store.transaction():
+        store.update_memory(vault, memory_id, {"updated_at": now_str})
+    _audit(
+        store,
+        actor,
+        "memory.confirm",
+        [memory_id],
+        {"vault_type": vault, "reviewed_at": now_str},
+    )
+    return get_memory(store, memory_id)
+
+
 def update_memory(
     store: VaultStore,
     memory_id: str,

@@ -17,7 +17,8 @@ from typing import Any
 from . import __version__
 from .audit import append_audit, read_audit
 from .config import Config, default_toml, load_config
-from .errors import StackError, UsageError
+from .errors import DomainError, StackError, UsageError
+from .lock import workspace_lock
 from .models import now_iso, parse_iso
 from .vaults import VaultStore
 
@@ -98,6 +99,13 @@ def _build_parser() -> _Parser:
     res.add_argument("archive")
     log = sub.add_parser("log", help="read audit log")
     log.add_argument("--tail", type=int, default=None)
+    log.add_argument(
+        "--since", default=None, help="only records at/after ISO timestamp"
+    )
+    log.add_argument("--actor", default=None)
+    log.add_argument("--action", default=None)
+    log.add_argument("--status", default=None)
+    log.add_argument("--harness", default=None)
 
     m = sub.add_parser("memory", help="memory operations")
     msub = m.add_subparsers(dest="memory_command", required=True, parser_class=_Parser)
@@ -168,6 +176,10 @@ def _build_parser() -> _Parser:
     mdel = msub.add_parser("delete", help="delete a memory with --yes")
     mdel.add_argument("id")
     mdel.add_argument("--yes", action="store_true")
+    mconfirm = msub.add_parser(
+        "confirm", help="refresh the review timestamp on an asserted memory"
+    )
+    mconfirm.add_argument("id")
 
     se = sub.add_parser("search", help="hybrid memory search")
     se.add_argument("query")
@@ -236,6 +248,11 @@ def _build_parser() -> _Parser:
     hset.add_argument("--memory", action="append", default=[])
     hset.add_argument("--next-action", default=None)
     hset.add_argument("--gate", default=None)
+    hset.add_argument(
+        "--expect",
+        default=None,
+        help="only write if current handoff updated_at equals this value",
+    )
     hsub.add_parser("validate", help="validate the handoff and references")
     hr = sub.add_parser("resume", help="print the handoff and memory cards")
     hr.add_argument("--open", dest="open_n", type=int, default=0)
@@ -811,7 +828,15 @@ def _dispatch(
         if cmd == "log":
             if args.tail is not None and args.tail < 0:
                 raise UsageError("--tail must be a non-negative integer")
-            records = read_audit(config.root, tail=args.tail)
+            records = read_audit(
+                config.root,
+                tail=args.tail,
+                actor=args.actor,
+                action=args.action,
+                status=args.status,
+                harness=args.harness,
+                since=args.since,
+            )
             _emit({"records": records, "count": len(records)}, as_json)
             return 0
         if cmd == "memory":
@@ -913,6 +938,10 @@ def _dispatch(
                 if not args.yes:
                     raise UsageError("memory delete requires --yes")
                 result = memory.delete_memory(store, args.id)
+                _emit(result, as_json)
+                return 0
+            if mc == "confirm":
+                result = memory.confirm_memory(store, args.id)
                 _emit(result, as_json)
                 return 0
             if mc == "supersede":
@@ -1041,6 +1070,18 @@ def _dispatch(
                 _emit({"handoff": current}, as_json)
                 return 0
             if hc == "set":
+                if args.expect is not None:
+                    current = handoff.show_handoff(store)
+                    if current is None:
+                        raise DomainError(
+                            "no handoff to compare; re-run jds resume and retry"
+                        )
+                    if current.get("updated_at") != args.expect:
+                        raise DomainError(
+                            "handoff changed since you last read it "
+                            f"(expected {args.expect}, current {current.get('updated_at')}); "
+                            "re-run jds resume and retry"
+                        )
                 memories = _parse_memory_specs(args.memory)
                 result = handoff.set_handoff(
                     store,
@@ -1158,6 +1199,25 @@ def _dispatch(
     raise UsageError(f"unknown command: {cmd}")
 
 
+def _is_read_only_command(args: argparse.Namespace) -> bool:
+    if args.command in {"check", "log", "export", "resume", "verify", "links"}:
+        return True
+    if args.command == "memory" and getattr(args, "memory_command", None) in {
+        "show",
+        "list",
+    }:
+        return True
+    if args.command == "handoff" and getattr(args, "handoff_command", None) in {
+        "show",
+        "validate",
+    }:
+        return True
+    return bool(
+        args.command == "artifact"
+        and getattr(args, "artifact_command", None) in {"list", "show", "open"}
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in argv
@@ -1167,7 +1227,11 @@ def main(argv: list[str] | None = None) -> int:
         parser = _build_parser()
         args = parser.parse_args(rest)
         config = load_config(opts.get("workspace"), opts.get("config"))
-        return int(_dispatch(args, opts, config))
+        if args.command in {"init", "restore", "serve"} or _is_read_only_command(args):
+            return int(_dispatch(args, opts, config))
+        _require_initialized(config)
+        with workspace_lock(config.root):
+            return int(_dispatch(args, opts, config))
     except SystemExit:
         raise
     except StackError as exc:

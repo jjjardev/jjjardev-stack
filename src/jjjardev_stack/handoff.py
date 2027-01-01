@@ -16,7 +16,7 @@ from .audit import append_audit
 from .errors import DomainError, UsageError
 from .ids import PREFIX_TO_TYPE
 from .memory import get_memory
-from .models import HANDOFF_MAX_ENTRIES, now_iso, parse_iso
+from .models import HANDOFF_MAX_ENTRIES, now_iso_precise, parse_iso
 from .vaults import VaultStore
 
 TASK_MAX_CHARS = 80
@@ -243,7 +243,7 @@ def set_handoff(
         "schema_version": 1,
         "task": task,
         "memories": raw_memories,
-        "updated_at": now_iso(),
+        "updated_at": now_iso_precise(),
     }
     if next_action is not None:
         candidate["next_action"] = next_action
