@@ -1,0 +1,63 @@
+# TEST_NOTES — jjjardev-stack Stage 7 evidence
+
+Date: 2027-01-01
+Contract: `spec/spec.md` FROZEN revision 5 (SHA-256 `d1a8556fcaccbf74e914df0958dccfc6e3ba1d5d52afba367fba0e6c517c4c96`)
+
+## Automated sweep
+
+| Gate | Command | Result |
+|---|---|---|
+| Analyzer | `ruff check src tests` | PASS |
+| Format | `ruff format --check src tests` | PASS (41 files) |
+| Bytecode | `python3 -m compileall -q src tests` | PASS |
+| Tests | `python3 -m pytest -q` | PASS — 180 tests |
+
+Latest verified run: **180 tests passed** (see `evidence/stage8-sweep.log`; final run recorded in `reports/final-report.md`).
+
+## Acceptance mapping
+
+- `python3 /home/jjjarder/.agents/skills/the-artifact-method/scripts/ac-runner.py coverage spec` → **PASS**, 139/139 acceptance criteria mapped (manual declarations point to test files and Stage 7 evidence).
+- Every acceptance criterion is exercised by `tests/test_acceptance_cli.py`, `tests/test_acceptance_web.py`, `tests/test_audit_fixes.py`, `tests/test_research.py`, `tests/test_memory_handoff.py`, `tests/test_graph_retrieval.py`, `tests/test_artifacts.py`, `tests/test_main_core.py`, or the browser/perf/fresh-subagent receipts below.
+
+## Browser evidence
+
+- Webtap flow: `spec/flows/gallery_audit.json` on `http://127.0.0.1:8770` → **10/10 steps PASS**, evidence under `evidence/stage7/webtap/`.
+- Playwright browser receipt: `evidence/stage7/browser-receipt.json` → **22/22 checks PASS**, screenshots `01`–`09` (including dark/light themes, filtered empty state, experiment detail, 360px gallery/audit/detail).
+  - Header/footer aligned with main container; single-row header under 90px
+  - Skip link present; `aria-current="page"` on active nav only
+  - AC-90 gallery authenticated load
+  - AC-95 desktop + 360px mobile no horizontal overflow (gallery, audit with horizontal table wrapper, detail)
+  - Gallery filtered empty state with clear-filters action; audit filtered empty state
+  - AC-117/AC-56 audit view + `artifact.create` visible + six scoped column headers
+  - AC-96 theme toggle changes `data-theme`, persists after reload, dark theme reachable
+  - AC-91 HTML detail renders; source memory cards show headline/abstract/metadata; version history marks current version
+  - AC-92 iframe `sandbox="allow-scripts"` without `allow-same-origin`
+  - AC-93 sandboxed preview cannot read viewer cookie (`cookie:blocked` inside frame)
+  - Experiment runs render logs and checksums; unknown artifact and invalid version return 404 pages
+  - No unexpected browser console errors
+
+## Performance evidence
+
+Receipt: `evidence/stage7/perf-receipt.json`
+
+- AC-48 / PT-1: deterministic fixture (10,000 cards, 50,000 edges, seed 1337, 50 queries) → 50 end-to-end warm CLI searches, **p50 287.4 ms, p95 374.6 ms** (target p95 < 500 ms).
+- PT-4: 500 artifacts / 5,000 files gallery, **p95 42.9 ms** (target < 500 ms).
+- PT-5: `jds check` on the 10,000-card / 50,000-edge fixture → **0.46 s, exit 0** (target < 60 s).
+
+## Fresh-subagent acceptance
+
+- AC-109: fresh subagent given only `/tmp/jds-fresh-ws` AGENTS.md + SKILL.md + handoff completed the resume protocol. Result: task label `Fresh agent resume verification`, next action `Report the task label and all three headline cards (gate: Fresh acceptance)`, all 3 cards returned with correct verification states, zero bodies printed by default. Transcript summary stored at `evidence/stage7/fresh-subagent-resume.txt`.
+
+## Packaging evidence
+
+- Wheel build succeeded: `jjjardev_stack-0.1.0-py3-none-any.whl` (134,706 bytes, sha256 `37ec98265d2beb63b01e822b88929e85765b5897e23abcd947975cb938147b38`).
+- Clean venv install + `jds init` + `jds check` PASS; installed wheel includes `runtime_docs` and copies `SKILL.md`, `AGENTS.md`, `skill_reference/cli.md` into the workspace with no `spec/spec.md` or `HANDOFF.md` reference.
+
+## Honest open loops
+
+1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
+2. Stage 7 human acceptance signature is pending; the evidence bundle is complete for the automated portions.
+3. Atomic multi-database crash-intent staging from spec 5.2 is deferred (S2-05 / C1-3): writes run in one SQLite transaction over attached vaults in WAL mode; a host crash mid-commit could split a multi-vault write. `jds check` reports resulting inconsistency. Single-user local risk only.
+4. Plugin interfaces for fetcher/parser/embedder/renderer are declared and discovery is warning-isolated, but only search and solver are wired end-to-end (S2-06 / C2-09); other plugin groups remain open for a follow-up increment.
+5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
+6. Stage 9 public release/push is intentionally not done (Oracle: “do not push it yet”). Release CI, tag, and remote evidence attachment are pending explicit Oracle instruction.

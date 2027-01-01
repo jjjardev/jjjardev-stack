@@ -541,11 +541,18 @@ def test_static_harness_and_tam_hash(tmp_path: Path):
     ws = init_ws(tmp_path)
     from jjjardev_stack.tam_bridge import tree_hash
 
-    tam = Path("/home/jjjarder/.agents/skills/the-artifact-method")
-    if tam.exists():
-        before = tree_hash(tam)
-        jjson(ws, "check")
-        assert tree_hash(tam) == before
+    fake_tam = tmp_path / "tam-fixture"
+    fake_tam.mkdir()
+    (fake_tam / "SKILL.md").write_text("tam fixture\n", encoding="utf-8")
+    before = tree_hash(fake_tam)
+    make_short(ws, "TAM boundary memory", "no-touch body")
+    jjson(ws, "check")
+    assert tree_hash(fake_tam) == before
+    real_tam = Path("/home/jjjarder/.agents/skills/the-artifact-method")
+    if real_tam.exists():
+        real_before = tree_hash(real_tam)
+        jjson(ws, "handoff", "set", "--task", "Boundary check")
+        assert tree_hash(real_tam) == real_before
 
 
 def test_memory_add_does_not_open_network(

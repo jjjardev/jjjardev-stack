@@ -62,11 +62,11 @@ def read_audit(
                 rec = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if actor and rec.get("actor") != actor:
+            if actor and str(rec.get("actor", "")).lower() != actor.lower():
                 continue
-            if action and rec.get("action") != action:
+            if action and str(rec.get("action", "")).lower() != action.lower():
                 continue
-            if status and rec.get("status") != status:
+            if status and str(rec.get("status", "")).lower() != status.lower():
                 continue
             records.append(rec)
     if tail is not None and tail >= 0:

@@ -65,6 +65,11 @@ def _esc(value: object) -> str:
     return html.escape("" if value is None else str(value), quote=True)
 
 
+def _humanize(value: object) -> str:
+    text = str(value or "").replace("_", " ").strip()
+    return text[:1].upper() + text[1:] if text else "Unknown"
+
+
 def _load_manifest(artifacts_root: Path, artifact_id: str) -> dict | None:
     if not valid_id(artifact_id, "art_"):
         return None
@@ -162,7 +167,10 @@ def _render_markdown(text: str) -> str:
         stripped = line.strip()
         if stripped.startswith("#"):
             level = min(6, len(stripped) - len(stripped.lstrip("#")))
-            out.append(f"<h{level}>{_esc(stripped[level:].strip())}</h{level}>")
+            heading_level = min(6, level + 1)
+            out.append(
+                f"<h{heading_level}>{_esc(stripped[level:].strip())}</h{heading_level}>"
+            )
         elif not stripped:
             out.append("<p></p>")
         else:
@@ -187,13 +195,21 @@ def _render_preview_inline(
             rows = list(csv.reader(io.StringIO(content)))
         except csv.Error:
             rows = []
-        body = ["<table class='data-table'>"]
+        body = ["<div class='table-wrap rendered'><table class='data-table'>"]
         for idx, row in enumerate(rows[:200]):
-            tag = "th" if idx == 0 else "td"
-            body.append(
-                "<tr>" + "".join(f"<{tag}>{_esc(c)}</{tag}>" for c in row) + "</tr>"
-            )
-        body.append("</table>")
+            if idx == 0:
+                body.append(
+                    "<thead><tr>"
+                    + "".join(f"<th scope='col'>{_esc(c)}</th>" for c in row)
+                    + "</tr></thead><tbody>"
+                )
+            else:
+                body.append(
+                    "<tr>" + "".join(f"<td>{_esc(c)}</td>" for c in row) + "</tr>"
+                )
+        if rows:
+            body.append("</tbody>")
+        body.append("</table></div>")
         return "".join(body)
     if media_type == "application/json" or rel_path.endswith(".json"):
         try:
@@ -202,20 +218,30 @@ def _render_preview_inline(
             pretty = content
         return f"<pre class='json-preview'>{_esc(pretty)}</pre>"
     if media_type in {"text/markdown", "text/x-markdown"} or rel_path.endswith(".md"):
-        return f"<div class='markdown-preview'>{_render_markdown(content)}</div>"
+        return (
+            f"<div class='markdown-preview rendered'>{_render_markdown(content)}</div>"
+        )
     if atype in {"txt", "experiment", "generic"} or media_type.startswith("text/"):
         return f"<pre class='text-preview'>{_esc(content)}</pre>"
     return f"<p>Preview not available for {_esc(rel_path)}.</p>"
 
 
 def _page(title: str, body: str, *, active: str = "gallery") -> bytes:
-    nav = (
-        "<header class='site-header'><div class='brand'>jjjardev-stack</div>"
-        "<nav class='site-nav'>"
-        f"<a href='/' class='{'active' if active == 'gallery' else ''}'>Gallery</a>"
-        f"<a href='/audit' class='{'active' if active == 'audit' else ''}'>Audit</a>"
-        "</nav><button id='theme-toggle' type='button' class='theme-toggle' aria-label='Toggle color theme'>Theme</button>"
-        "</header>"
+    def nav_link(href: str, label: str, key: str) -> str:
+        current = active == key
+        cls = " class='active'" if current else ""
+        aria = " aria-current='page'" if current else ""
+        return f"<a href='{href}'{cls}{aria}>{label}</a>"
+
+    header = (
+        "<a class='skip-link' href='#main'>Skip to content</a>"
+        "<header class='site-header'><div class='container header-inner'>"
+        "<div class='brand'>jjjardev-stack</div>"
+        "<nav class='site-nav' aria-label='Primary'>"
+        + nav_link("/", "Gallery", "gallery")
+        + nav_link("/audit", "Audit", "audit")
+        + "</nav><button id='theme-toggle' type='button' class='theme-toggle' "
+        "aria-label='Toggle color theme'>Theme</button></div></header>"
     )
     doc = (
         "<!doctype html><html lang='en' data-theme='system'><head><meta charset='utf-8'>"
@@ -223,16 +249,19 @@ def _page(title: str, body: str, *, active: str = "gallery") -> bytes:
         f"<title>{_esc(title)} — jjjardev-stack</title>"
         "<link rel='stylesheet' href='/static/style.css'>"
         "<script defer src='/static/app.js'></script></head><body>"
-        f"{nav}<main class='container'>{body}</main>"
-        "<footer class='site-footer'>jjjardev-stack local viewer · read-only</footer></body></html>"
+        f"{header}<main id='main' class='container'>{body}</main>"
+        "<footer class='site-footer'><div class='container'>jjjardev-stack local viewer · read-only</div></footer>"
+        "</body></html>"
     )
     return doc.encode("utf-8")
 
 
 def _render_gallery(config: Config, query: dict[str, list[str]]) -> bytes:
-    q = (query.get("q") or [""])[0].strip().lower()
+    q_raw = (query.get("q") or [""])[0].strip()
+    q = q_raw.lower()
     type_filter = (query.get("type") or [""])[0].strip().lower()
-    tag_filter = (query.get("tag") or [""])[0].strip().lower()
+    tag_raw = (query.get("tag") or [""])[0].strip()
+    tag_filter = tag_raw.lower()
     sort = (query.get("sort") or ["updated"])[0]
     manifests = _all_manifests(config)
     tags_by_artifact: dict[str, set[str]] = {}
@@ -283,33 +312,27 @@ def _render_gallery(config: Config, query: dict[str, list[str]]) -> bytes:
         cards.append(
             "<article class='artifact-card'>"
             f"<div class='card-top'><span class='badge badge-type'>{_esc(m.get('type', ''))}</span>"
-            f"<span class='badge badge-{_esc(vstatus)}'>{_esc(vstatus)}</span></div>"
+            f"<span class='badge badge-{_esc(vstatus)}'>{_esc(_humanize(vstatus))}</span></div>"
             f"<h2><a href='/artifacts/{aid}'>{_esc(m.get('title', 'Untitled'))}</a></h2>"
             f"<p class='meta'>version {_esc(latest.get('version', '1'))} · {_esc(latest.get('created_at', ''))}</p>"
             "</article>"
         )
+    type_options = sorted(
+        {str(m.get("type", "")) for m in manifests if m.get("type")}
+        | ({type_filter} if type_filter else set())
+    )
     toolbar = (
         "<section class='page-head'><h1>Artifacts</h1>"
         "<form class='toolbar' method='get' action='/'>"
-        f"<input type='search' name='q' value='{_esc(q)}' placeholder='Search artifact metadata' aria-label='Search artifacts'>"
-        "<select name='type' aria-label='Filter by type'><option value=''>All types</option>"
+        f"<label class='field'><span>Search</span><input type='search' name='q' value='{_esc(q_raw)}' placeholder='Search artifact metadata'></label>"
+        "<label class='field'><span>Type</span><select name='type'><option value=''>All types</option>"
         + "".join(
             f"<option value='{_esc(t)}' {'selected' if t == type_filter else ''}>{_esc(t)}</option>"
-            for t in (
-                "md",
-                "txt",
-                "html",
-                "json",
-                "csv",
-                "svg",
-                "experiment",
-                "generic",
-            )
+            for t in type_options
         )
-        + "</select><input type='text' name='tag' value='"
-        + _esc(tag_filter)
-        + "' placeholder='Tag filter' aria-label='Filter by tag'>"
-        "<select name='sort' aria-label='Sort artifacts'>"
+        + "</select></label>"
+        f"<label class='field'><span>Source-memory tag</span><input type='text' name='tag' value='{_esc(tag_raw)}' placeholder='Tag filter'></label>"
+        "<label class='field'><span>Sort</span><select name='sort'>"
         + "".join(
             f"<option value='{_esc(v)}' {'selected' if v == sort else ''}>{_esc(label)}</option>"
             for v, label in (
@@ -318,10 +341,16 @@ def _render_gallery(config: Config, query: dict[str, list[str]]) -> bytes:
                 ("type", "Type"),
             )
         )
-        + "</select><button type='submit'>Filter</button></form></section>"
+        + "</select></label><button type='submit'>Filter</button></form></section>"
     )
     if cards:
         body = toolbar + "<section class='gallery'>" + "".join(cards) + "</section>"
+    elif manifests:
+        body = (
+            toolbar
+            + "<section class='empty-state'><h2>No artifacts match these filters</h2>"
+            "<p>Adjust the search or filters, or <a href='/'>clear all filters</a>.</p></section>"
+        )
     else:
         body = (
             toolbar
@@ -338,17 +367,26 @@ def _render_detail(
         return 404, _page(
             "Not found",
             "<section class='empty-state'><h1>Artifact not found</h1><p><a href='/'>Back to gallery</a></p></section>",
+            active="",
         )
-    ver_param = (query.get("version") or [""])[0]
-    try:
-        version = int(ver_param) if ver_param else None
-    except ValueError:
+    ver_param = (query.get("version") or [""])[0].strip()
+    if ver_param:
+        try:
+            version = int(ver_param)
+        except ValueError:
+            return 404, _page(
+                "Not found",
+                "<section class='empty-state'><h1>Version not found</h1><p><a href='/'>Back to gallery</a></p></section>",
+                active="",
+            )
+    else:
         version = None
     ver = _select_version(manifest, version)
     if not ver:
         return 404, _page(
             "Not found",
             "<section class='empty-state'><h1>Version not found</h1><p><a href='/'>Back to gallery</a></p></section>",
+            active="",
         )
     aid = manifest["id"]
     vnum = int(ver["version"])
@@ -384,27 +422,43 @@ def _render_detail(
         f" <span class='muted'>{_esc(f.get('bytes', 0))} bytes</span></li>"
         for f in files
     )
-    versions = "".join(
-        f"<li><a href='/artifacts/{quote(aid)}?version={int(v['version'])}'>version {int(v['version'])}</a>"
-        f" <span class='muted'>{_esc(v.get('created_at', ''))}</span></li>"
-        for v in sorted(
-            manifest.get("versions", []), key=lambda x: int(x["version"]), reverse=True
+    version_items = []
+    for v in sorted(
+        manifest.get("versions", []), key=lambda x: int(x["version"]), reverse=True
+    ):
+        vn = int(v["version"])
+        current = " class='current' aria-current='true'" if vn == vnum else ""
+        version_items.append(
+            f"<li{current}><a href='/artifacts/{quote(aid)}?version={vn}'>version {vn}</a>"
+            f" <span class='muted'>{_esc(v.get('created_at', ''))}</span></li>"
         )
-    )
+    versions = "".join(version_items)
     store = VaultStore(config)
     sources_html = []
     try:
         for sid in manifest.get("source_memory_ids") or []:
             try:
                 rec = get_memory(store, sid, with_body=False)
+                vtxt = str(rec.get("verification", "unverified"))
+                meta_bits = [
+                    f"<span class='badge badge-type'>{_esc(rec.get('type', ''))}</span>",
+                    f"<span class='badge badge-{_esc(vtxt)}' data-status='{_esc(vtxt)}'>{_esc(_humanize(vtxt))}</span>",
+                ]
+                if rec.get("updated_at"):
+                    meta_bits.append(
+                        f"<span class='muted'>{_esc(rec.get('updated_at'))}</span>"
+                    )
                 sources_html.append(
-                    f"<li><span class='badge badge-type'>{_esc(rec.get('type', ''))}</span> "
-                    f"<strong>{_esc(sid)}</strong> — {_esc(rec.get('headline', ''))} "
-                    f"<span class='badge'>{_esc(rec.get('verification', ''))}</span></li>"
+                    "<li><article class='source-card memory-card'>"
+                    f"<h4>{_esc(rec.get('headline', ''))}</h4>"
+                    f"<p class='muted'>{_esc(rec.get('abstract', ''))}</p>"
+                    f"<p class='meta'>{' '.join(meta_bits)}</p>"
+                    f"<p class='meta mono'>{_esc(sid)}</p></article></li>"
                 )
             except (StackError, ValueError, KeyError):
                 sources_html.append(
-                    f"<li><strong>{_esc(sid)}</strong> <span class='badge'>missing</span></li>"
+                    f"<li><article class='source-card memory-card'><h4>{_esc(sid)}</h4>"
+                    "<p class='meta'><span class='badge badge-unverified'>Missing</span></p></article></li>"
                 )
     finally:
         store.close()
@@ -464,7 +518,7 @@ def _render_detail(
                     detail += f"<details><summary>{label} log</summary><pre class='text-preview'>{_esc(text)}</pre></details>"
             run_rows.append(detail + "</li>")
         runs_html = (
-            "<section class='panel'><h3>Experiment runs</h3><ul class='run-list'>"
+            "<section class='panel'><h2>Experiment runs</h2><ul class='run-list'>"
             + ("".join(run_rows) or "<li class='muted'>No runs recorded.</li>")
             + "</ul></section>"
         )
@@ -472,12 +526,22 @@ def _render_detail(
         "".join(sources_html) or "<li class='muted'>No source memories cited.</li>"
     )
     files_block = file_links or "<li class='muted'>No files.</li>"
+    atype = str(manifest.get("type", ""))
+    renderer = str(manifest.get("renderer", ""))
+    vstat = str(ver.get("verification_status", "unverified"))
+    meta_parts = [
+        f"<span class='badge badge-type'>{_esc(atype)}</span>",
+        f"<span>version {vnum}</span>",
+    ]
+    if renderer and renderer != atype:
+        meta_parts.append(f"<span>renderer: {_esc(renderer)}</span>")
+    meta_parts.append(
+        f"<span class='badge badge-{_esc(vstat)}' data-status='{_esc(vstat)}'>{_esc(_humanize(vstat))}</span>"
+    )
     body = (
         f"<p><a href='/'>&larr; Back to gallery</a></p>"
         f"<section class='page-head'><div><h1>{_esc(manifest.get('title', 'Untitled'))}</h1>"
-        f"<p class='meta'><span class='badge badge-type'>{_esc(manifest.get('type', ''))}</span> "
-        f"version {vnum} · {_esc(manifest.get('renderer', ''))} · "
-        f"<span class='badge'>{_esc(ver.get('verification_status', 'unverified'))}</span></p></div></section>"
+        f"<p class='meta'>{' · '.join(meta_parts)}</p></div></section>"
         "<div class='detail-layout'><section class='preview-pane panel'>"
         f"<h2>Preview</h2>{preview_html}</section>"
         "<aside class='sidebar'>"
@@ -494,35 +558,47 @@ def _render_audit(config: Config, query: dict[str, list[str]]) -> bytes:
     actor = (query.get("actor") or [""])[0].strip() or None
     action = (query.get("action") or [""])[0].strip() or None
     status = (query.get("status") or [""])[0].strip() or None
+    has_filters = bool(actor or action or status)
     records = read_audit(config.root, actor=actor, action=action, status=status)
     records.reverse()
     rows = []
     for r in records[:500]:
+        st = str(r.get("status", ""))
         rows.append(
             "<tr>"
             f"<td>{_esc(r.get('timestamp', ''))}</td><td>{_esc(r.get('actor', ''))}</td>"
             f"<td>{_esc(r.get('action', ''))}</td><td>{_esc(', '.join(r.get('target_ids') or []))}</td>"
-            f"<td><span class='badge'>{_esc(r.get('status', ''))}</span></td><td>{_esc(r.get('error') or '')}</td>"
+            f"<td><span class='badge badge-{_esc(st)}' data-status='{_esc(st)}'>{_esc(_humanize(st))}</span></td>"
+            f"<td>{_esc(r.get('error') or '')}</td>"
             "</tr>"
         )
+    empty_msg = (
+        "No audit records match these filters. <a href='/audit'>Clear filters</a>."
+        if has_filters
+        else "No audit records."
+    )
     toolbar = (
         "<section class='page-head'><h1>Audit log</h1>"
         "<form class='toolbar' method='get' action='/audit'>"
-        f"<input name='actor' value='{_esc(actor or '')}' placeholder='Actor' aria-label='Filter by actor'>"
-        f"<input name='action' value='{_esc(action or '')}' placeholder='Action' aria-label='Filter by action'>"
-        f"<input name='status' value='{_esc(status or '')}' placeholder='Status' aria-label='Filter by status'>"
+        f"<label class='field'><span>Actor</span><input type='text' name='actor' value='{_esc(actor or '')}' placeholder='agent'></label>"
+        f"<label class='field'><span>Action</span><input type='text' name='action' value='{_esc(action or '')}' placeholder='memory.add'></label>"
+        f"<label class='field'><span>Status</span><input type='text' name='status' value='{_esc(status or '')}' placeholder='ok'></label>"
         "<button type='submit'>Filter</button></form></section>"
     )
-    table = (
-        "<table class='audit-table'><thead><tr><th>Time</th><th>Actor</th><th>Action</th>"
-        "<th>Targets</th><th>Status</th><th>Error</th></tr></thead><tbody>"
-        + (
-            "".join(rows)
-            or "<tr><td colspan='6' class='muted'>No audit records.</td></tr>"
-        )
-        + "</tbody></table>"
+    cap_note = (
+        "<p class='muted'>Showing the newest 500 records.</p>"
+        if len(records) > 500
+        else ""
     )
-    return _page("Audit", toolbar + table, active="audit")
+    table = (
+        "<div class='table-wrap'><table class='audit-table'>"
+        "<caption class='sr-only'>Audit log records</caption>"
+        "<thead><tr><th scope='col'>Time</th><th scope='col'>Actor</th><th scope='col'>Action</th>"
+        "<th scope='col'>Targets</th><th scope='col'>Status</th><th scope='col'>Error</th></tr></thead><tbody>"
+        + ("".join(rows) or f"<tr><td colspan='6' class='muted'>{empty_msg}</td></tr>")
+        + "</tbody></table></div>"
+    )
+    return _page("Audit", toolbar + cap_note + table, active="audit")
 
 
 def make_handler(config: Config, token: str):

@@ -16,7 +16,7 @@
   --surface-2: #1d242e;
   --surface-3: #27313d;
   --border: #303a47;
-  --border-strong: #4a596b;
+  --border-strong: #64748b;
   --text: #e8eef5;
   --muted: #a8b4c3;
 
@@ -35,7 +35,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --code-bg: #11161d;
   --input-bg: #0f141b;
-  --input-border: #3a4757;
+  --input-border: #64748b;
   --preview-bg: #ffffff;
   --selection-bg: #2a4a72;
   --selection-fg: #ffffff;
@@ -65,7 +65,7 @@
   --surface-2: #eef2f6;
   --surface-3: #e2e8f0;
   --border: #ccd5e0;
-  --border-strong: #94a3b8;
+  --border-strong: #64748b;
   --text: #111827;
   --muted: #4b5563;
 
@@ -84,7 +84,7 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --code-bg: #f1f5f9;
   --input-bg: #ffffff;
-  --input-border: #8a99ad;
+  --input-border: #64748b;
   --preview-bg: #ffffff;
   --selection-bg: #cfe4ff;
   --selection-fg: #111827;
@@ -116,7 +116,7 @@
     --surface-2: #eef2f6;
     --surface-3: #e2e8f0;
     --border: #ccd5e0;
-    --border-strong: #94a3b8;
+    --border-strong: #64748b;
     --text: #111827;
     --muted: #4b5563;
 
@@ -135,7 +135,7 @@
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
     --code-bg: #f1f5f9;
     --input-bg: #ffffff;
-    --input-border: #8a99ad;
+    --input-border: #64748b;
     --preview-bg: #ffffff;
     --selection-bg: #cfe4ff;
     --selection-fg: #111827;
@@ -1204,4 +1204,75 @@ tbody tr:hover {
   :focus-visible {
     outline: 3px solid Highlight;
   }
+}
+
+
+/* ---------- Stage 5 design-swarm polish ---------- */
+.site-footer .container {
+  min-width: 0;
+}
+
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.badge-type {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-list > li {
+  min-width: 0;
+  list-style: none;
+}
+
+.source-card .meta {
+  margin: 0.25rem 0 0;
+}
+
+.rendered .table-wrap,
+.table-wrap.rendered {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.table-wrap .audit-table {
+  min-width: 46rem;
+}
+
+.audit-table td:nth-child(1),
+.audit-table td:nth-child(2),
+.audit-table td:nth-child(3),
+.audit-table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.audit-table td:nth-child(4),
+.audit-table td:nth-child(6) {
+  overflow-wrap: anywhere;
+}
+
+.version-list li.current a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.data-table {
+  min-width: 32rem;
 }
