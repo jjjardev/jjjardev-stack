@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.11+ and a harness with shell/file tools. First setup needs PyPI or a wheel; research commands use network.
 metadata:
   author: jjjardev
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # jjjardev-stack
@@ -61,12 +61,20 @@ If the resolved path is an existing workspace, use it as-is; do not initialize a
 7. **TAM compatibility never edits TAM.** When working alongside The Artifact Method, compatibility comes only from this stack's own `SKILL.md`, `AGENTS.md`, handoff pointers, evidence artifacts, and CLI. Never modify any TAM file or write into the TAM skill directory.
 8. **Keep the local boundary.** No secrets in `jds.toml`; the web token comes from `JDS_WEB_TOKEN`, a regular 0600 `JDS_WEB_TOKEN_FILE`, or a generated per-run token. Network access happens only through explicit `ingest`, `discover`, `research`, or a configured solver during those commands.
 
+## Memory cadence (keep memory current as you go)
+
+- **Do not wait for the end of a session to write memory.** After every state-changing operation, user decision, completed step, or new fact, add or update a dense memory card and refresh the handoff.
+- **Checkpoint at milestones during long tasks.** After a research step, a set of user answers, a plan change, or before a context reset, write what changed, what is verified, and what comes next so a fresh session can resume from the cards and handoff alone. A typical cadence is every few turns of substantive work or at each natural phase boundary, not only at session end.
+- **Update before you add.** Prefer updating an existing active card over creating duplicates; when changing `--headline` or `--abstract`, pass a matching `--body` in the same `jds memory update` command; link a new card to the most relevant existing card.
+- **Respect verification levels.** Use `short_term` for in-progress context and `long_term` research facts only from verified claims; never promote an unverified assertion into a fact.
+- **Close the loop.** Before ending a session (or handing off), run `jds handoff validate`; if something changed and the handoff still points at old next steps, fix the handoff first.
+
 ## Session protocol
 
 1. `jds resume` (or `jds --json resume`) and read the cards.
 2. Do the recorded next action using `jds` commands.
 3. For new research, capture sources, author atomic claims with `jds claim add`, then run `jds audit`.
-4. Run `jds handoff set` after every state change so a fresh session can resume.
+4. Update memory cards as you go and run `jds handoff set` after every state change so a fresh session can resume; checkpoint at milestones during long sessions.
 5. Before ending a session, run `jds handoff validate`; run `jds check` when integrity matters.
 
 ## Core command map

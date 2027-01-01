@@ -199,3 +199,18 @@ def test_friction_guidance_is_packaged_in_sync(filename: str):
         assert runtime.read_text(encoding="utf-8") == repo
     elif filename == "README.md":
         assert "~/jjjardev-workspace" in repo
+
+
+def test_memory_cadence_guidance_is_synced():
+    skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert "Memory cadence (keep memory current as you go)" in skill
+    assert (ROOT / "src/jjjardev_stack/runtime_docs/skill_doc.md").read_text(
+        encoding="utf-8"
+    ) == skill
+    agents = (ROOT / "src/jjjardev_stack/runtime_docs/agents_doc.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Update memory as you go, not only at session end." in agents
+    assert "Checkpoint at milestones during long tasks" in agents
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "checkpoint at milestones" in readme

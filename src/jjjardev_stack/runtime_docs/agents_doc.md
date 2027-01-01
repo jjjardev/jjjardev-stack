@@ -29,6 +29,11 @@ overwrite existing state or write secrets to files.
   token. Network access happens only through explicit research commands.
 - **Update the handoff after state-changing operations.** Keep at most five
   active memory references with short reasons.
+- **Update memory as you go, not only at session end.** After every decision,
+  completed step, or new fact, add or update a dense memory card (short-term
+  for in-progress context; long-term research facts only from verified claims)
+  and refresh the handoff. Checkpoint at milestones during long tasks so a
+  fresh session can resume from the cards and handoff alone.
 - **Never push or publish without the human owner's explicit instruction.**
 - **TAM compatibility never edits TAM.** Compatibility comes only through this
   stack's own interfaces.
