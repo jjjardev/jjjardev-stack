@@ -109,6 +109,16 @@ Re-ran the complete final sweep: git/docs parity, spec verifier (`--strict-new-a
 - Integrity chain: downloaded release wheel and `SHA256SUMS` from GitHub, `sha256sum -c` → OK, clean-venv install → `jds 0.1.0`, `jds init`/`jds check` PASS.
 - Remote skills discovery verified: `npx skills@1.13.1 add jjjardev/jjjardev-stack --list` clones the public repo and finds `jjjardev-stack`.
 
+## Friction fixes after outbound migration (2027-01-01)
+
+Feedback from real use of the migrated outbound workspace surfaced four frictions; all fixes stay within the frozen rev 5 contract (handoff limits and CLI workspace resolution unchanged):
+
+- **Handoff limits:** `jds handoff set` / `handoff validate` errors now report actual counts, e.g. `next_action is 168 characters; maximum is 160` and `handoff holds at most 5 memory entries (got 6)`. Docs/SKILL explain the 5-entry cap is deliberate for the resume-pack budget and overflow cards stay active, linked, and searchable. No external character-counting helper is needed.
+- **Card/body drift:** `jds memory update` now warns on stderr when `--headline`/`--abstract` changes without `--body` (and when `--body` changes without card text); docs state bodies are not auto-regenerated and card changes should pass matching `--body`. The migrated active Vettedlance short-term card body was corrected to match its updated abstract.
+- **Workspace resolution edge:** `SKILL.md` Automatic startup now resolves explicit path → `JDS_WORKSPACE` → cwd if it has `jds.toml` → existing `$HOME/jjjardev-workspace` → cwd, and never initializes directly in `$HOME` or `/`; it passes `--workspace` on every `jds` call. README documents the conventional workspace. Frozen CLI resolution order unchanged.
+- **Dual sources of truth:** `jessie-career-driver/scripts/driver.sh status` now uses the absolute vault path (works from `$HOME` and any cwd) and prints a pointer note; outbound `AGENTS.md` and docs (`HANDOFF`, `WHATS-NEXT`, `INDEX`, `FULL-PICTURE`) carry a 2027-01-01 banner marking the jds workspace `~/jjjardev-workspace` as canonical live state and outbound docs as the narrative archive. A linked short-term memory card records the authority rule.
+- **Verification:** `tests/test_friction_fixes.py` adds 6 regression tests (199 total). `ruff check`, `ruff format --check`, `compileall`, full pytest, spec verifier, spec-diff, final-report check, beta-report check all PASS; `driver.sh status` and `driver.sh check` PASS from `$HOME`; installed `jds` in `~/.local/share/jjjardev-stack/venv` and installed skill docs synced locally. Changes committed locally only; not pushed or released.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.

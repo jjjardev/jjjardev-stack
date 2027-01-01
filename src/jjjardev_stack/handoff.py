@@ -47,7 +47,9 @@ def _check_text(
     if required and not stripped:
         raise UsageError(f"{field} is required")
     if max_chars is not None and len(stripped) > max_chars:
-        raise UsageError(f"{field} exceeds {max_chars} characters")
+        raise UsageError(
+            f"{field} is {len(stripped)} characters; maximum is {max_chars}"
+        )
     return stripped
 
 
@@ -76,7 +78,10 @@ def _validate_schema(record: Any) -> dict[str, Any]:
     if not isinstance(raw_memories, list):
         raise UsageError("memories must be a list")
     if len(raw_memories) > HANDOFF_MAX_ENTRIES:
-        raise UsageError(f"handoff holds at most {HANDOFF_MAX_ENTRIES} memory entries")
+        raise UsageError(
+            f"handoff holds at most {HANDOFF_MAX_ENTRIES} memory entries "
+            f"(got {len(raw_memories)})"
+        )
     memories: list[dict[str, str]] = []
     for index, item in enumerate(raw_memories):
         if not isinstance(item, dict):
@@ -230,7 +235,10 @@ def set_handoff(
         memory_id, why = entry
         raw_memories.append({"id": memory_id, "why": why})
     if len(raw_memories) > HANDOFF_MAX_ENTRIES:
-        raise UsageError(f"handoff holds at most {HANDOFF_MAX_ENTRIES} memory entries")
+        raise UsageError(
+            f"handoff holds at most {HANDOFF_MAX_ENTRIES} memory entries "
+            f"(got {len(raw_memories)})"
+        )
     candidate: dict[str, Any] = {
         "schema_version": 1,
         "task": task,

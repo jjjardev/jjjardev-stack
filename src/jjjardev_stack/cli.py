@@ -868,6 +868,18 @@ def _dispatch(
                 }
                 fields = {k: v for k, v in fields.items() if v is not None}
                 result = memory.update_memory(store, args.id, fields)
+                card_changed = "headline" in fields or "abstract" in fields
+                body_changed = "body" in fields
+                if card_changed and not body_changed:
+                    sys.stderr.write(
+                        "warning: headline/abstract updated without --body; "
+                        "body was not regenerated and may be stale\n"
+                    )
+                elif body_changed and not card_changed:
+                    sys.stderr.write(
+                        "warning: body updated without --headline/--abstract; "
+                        "verify the card text still matches the body\n"
+                    )
                 _emit(result, as_json)
                 return 0
             if mc == "delete":

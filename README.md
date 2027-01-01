@@ -79,7 +79,7 @@ This repository follows the Agent Skills layout (`SKILL.md` at the repository ro
 npx skills@1.13.1 add jjjardev/jjjardev-stack -g
 ```
 
-Drop `-g` to install into the current project (`.agents/skills/`). Then cast/select the `jjjardev-stack` skill in a harness; its **Automatic startup on skill load** installs or finds `jds`, initializes the resolved workspace, runs `jds check` and `jds resume`, and reports readiness before continuing your request. Installing the skill does not require you to run the Python package install manually.
+Drop `-g` to install into the current project (`.agents/skills/`). Then cast/select the `jjjardev-stack` skill in a harness; its **Automatic startup on skill load** installs or finds `jds`, resolves the workspace, runs `jds check` and `jds resume`, and reports readiness before continuing your request. Installing the skill does not require you to run the Python package install manually. When the current directory is not already a workspace (no `jds.toml`), the skill reuses an existing `~/jjjardev-workspace` if present and never initializes directly in `$HOME` or `/`; explicit paths and `JDS_WORKSPACE` still take precedence. Every harness on the machine pointed at the same workspace shares its vault, graph, handoff, and artifacts.
 
 ### Optional extras
 
@@ -95,7 +95,7 @@ python3 -m pip install -e ".[dev]"        # pytest, ruff
 
 ## Usage
 
-The workspace root is the directory holding `memory/`, `artifacts/`, `state/`, `HANDOFF.json`, and `jds.toml`. The source repository doubles as the canonical workspace. Resolution order is `--workspace PATH`, then `JDS_WORKSPACE`, then the current directory. Every command accepts `--json`, `--workspace PATH`, and `--config PATH`. Exit codes are `0` success, `1` domain failure or negative check, and `2` usage or invalid input.
+The workspace root is the directory holding `memory/`, `artifacts/`, `state/`, `HANDOFF.json`, and `jds.toml`. The source repository doubles as the canonical workspace. CLI resolution order is `--workspace PATH`, then `JDS_WORKSPACE`, then the current directory. The harness skill additionally prefers the conventional shared personal workspace `~/jjjardev-workspace` when the current directory is not already a workspace (`jds.toml` present), so a cold session launched from `$HOME` or another non-workspace folder does not initialize an empty vault in the wrong place. Every command accepts `--json`, `--workspace PATH`, and `--config PATH`. Exit codes are `0` success, `1` domain failure or negative check, and `2` usage or invalid input.
 
 ### Quick setup
 

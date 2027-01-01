@@ -122,7 +122,7 @@ Identical chunks are stored once per raw vault, and identical content is not sto
 
 ### Mutation rules
 
-`jds memory update ID` mutates only short-term and temporary records; raw, distilled, and long-term records reject field mutation with exit 1. Long-term changes go through supersession.
+`jds memory update ID` mutates only short-term and temporary records; raw, distilled, and long-term records reject field mutation with exit 1. Long-term changes go through supersession. Card fields and body update independently: changing `--headline` or `--abstract` does not regenerate `body`. Pass a matching `--body` in the same update; the CLI emits a stderr warning when card text changes without `--body` (or `--body` changes without card text) so cards and bodies do not silently drift.
 
 ## Graph
 
