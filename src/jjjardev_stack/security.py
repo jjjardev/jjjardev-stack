@@ -228,4 +228,14 @@ def redact_text(text: str, env: dict[str, str] | None = None) -> str:
             out = out.replace(value, REDACTED)
     out = re.sub(r"(?i)(authorization\s*[:=]\s*)(\S+)", r"\1" + REDACTED, out)
     out = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}", r"\1" + REDACTED, out)
+    out = re.sub(
+        r"(?i)([?&]token=)[^&#\s\"'<>]+",
+        r"\1" + REDACTED,
+        out,
+    )
+    out = re.sub(
+        r"(?i)(\bJDS_WEB_TOKEN\s*[:=]\s*)[^\s\"']+",
+        r"\1" + REDACTED,
+        out,
+    )
     return out

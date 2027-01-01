@@ -21,6 +21,7 @@ from .models import (
     parse_iso,
     validate_card_fields,
 )
+from .security import redact_text
 from .vaults import VaultStore, body_hash
 
 _CREATE_VAULTS = ("short_term", "long_term", "temporary")
@@ -215,6 +216,9 @@ def _insert_record(
     supersedes_id: str | None = None,
 ) -> str:
     memory_id = new_id(TYPE_TO_PREFIX[vault_type])
+    headline = redact_text(headline)
+    abstract = redact_text(abstract)
+    body = redact_text(body)
     row = {
         "id": memory_id,
         "type": vault_type,
@@ -431,16 +435,58 @@ def get_memory(
     return card
 
 
+def _redact_field(value: Any) -> Any:
+    return redact_text(value) if isinstance(value, str) else value
+
+
+def _default_visible(vault: str, row: dict[str, Any], now_dt: datetime) -> bool:
+    """Return whether a record appears in default list/search views."""
+    if row.get("status") != "active":
+        return False
+    if vault == "temporary":
+        expires_at = row.get("expires_at")
+        if expires_at:
+            try:
+                if parse_iso(str(expires_at)) <= now_dt:
+                    return False
+            except (ValueError, TypeError):
+                pass
+    return True
+
+
 def list_memories(
     store: VaultStore,
     *,
     vault_type: str | None = None,
     tag: str | None = None,
     project: str | None = None,
+    include_inactive: bool = False,
+    limit: int | None = None,
+    offset: int = 0,
+    stale_days: int | None = None,
+    now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Return memory cards, optionally filtered by vault type, tag, project."""
+    """Return memory cards, optionally filtered, paginated, or stale-filtered.
+
+    Default visibility matches default search: active records only (promoted,
+    archived, superseded, and expired records are hidden unless include_inactive).
+    """
     if vault_type is not None and vault_type not in VAULT_TYPES:
         raise UsageError(f"unknown memory type: {vault_type}")
+    if limit is not None:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise UsageError("limit must be an integer")
+        if limit < 0:
+            raise UsageError("limit must be a non-negative integer")
+    if isinstance(offset, bool) or not isinstance(offset, int):
+        raise UsageError("offset must be an integer")
+    if offset < 0:
+        raise UsageError("offset must be a non-negative integer")
+    if stale_days is not None:
+        if isinstance(stale_days, bool) or not isinstance(stale_days, int):
+            raise UsageError("stale-days must be an integer")
+        if stale_days < 0:
+            raise UsageError("stale-days must be a non-negative integer")
     tag_filter: str | None = None
     if tag is not None:
         normalized = normalize_tags([tag])
@@ -453,21 +499,44 @@ def list_memories(
             raise UsageError("project must be a string")
         project_filter = project.strip()
 
+    now_dt = _utc_now(now)
+    stale_cutoff: datetime | None = None
+    if stale_days is not None:
+        stale_cutoff = now_dt - timedelta(days=stale_days)
+
     vaults = [vault_type] if vault_type is not None else list(VAULT_TYPES)
-    rows: list[dict[str, Any]] = []
+    rows: list[tuple[str, dict[str, Any]]] = []
     for vault in vaults:
-        rows.extend(store.list_memories(vault))
-    rows.sort(key=lambda r: (r.get("created_at") or "", r["id"]))
+        for row in store.list_memories(vault):
+            rows.append((vault, row))
+    rows.sort(key=lambda item: (item[1].get("created_at") or "", item[1]["id"]))
 
     cards: list[dict[str, Any]] = []
-    for row in rows:
+    for vault, row in rows:
+        if not include_inactive and not _default_visible(vault, row, now_dt):
+            continue
         if tag_filter is not None and tag_filter not in (row.get("tags") or []):
             continue
         if project is not None and row.get("project") != project_filter:
             continue
+        if stale_cutoff is not None:
+            if row.get("verification") != "asserted":
+                continue
+            try:
+                updated = parse_iso(str(row.get("updated_at") or ""))
+                if updated.tzinfo is None:
+                    updated = updated.replace(tzinfo=UTC)
+            except (ValueError, TypeError):
+                continue
+            if updated > stale_cutoff:
+                continue
         cards.append(
             card_from_memory(row, link_count=graph.link_count(store, row["id"]))
         )
+    if offset:
+        cards = cards[offset:]
+    if limit is not None:
+        cards = cards[:limit]
     return cards
 
 
@@ -506,8 +575,8 @@ def update_memory(
     updates: dict[str, Any] = {}
     if "headline" in provided or "abstract" in provided:
         headline, abstract, _, _ = _validate_card(
-            provided.get("headline", row["headline"]),
-            provided.get("abstract", row["abstract"]),
+            _redact_field(provided.get("headline", row["headline"])),
+            _redact_field(provided.get("abstract", row["abstract"])),
             row.get("tags"),
             row.get("project"),
         )
@@ -516,7 +585,7 @@ def update_memory(
         if "abstract" in provided:
             updates["abstract"] = abstract
     if "body" in provided:
-        body = _validate_body(provided["body"])
+        body = _validate_body(_redact_field(provided["body"]))
         updates["body"] = body
         updates["body_hash"] = body_hash(body)
     if "importance" in provided:
@@ -574,9 +643,12 @@ def supersede_memory(
     if project_input is None:
         project_input = old.get("project")
     headline, abstract, tags, project = _validate_card(
-        fields.get("headline"), fields.get("abstract"), tags_input, project_input
+        _redact_field(fields.get("headline")),
+        _redact_field(fields.get("abstract")),
+        tags_input,
+        project_input,
     )
-    body = _validate_body(fields.get("body"))
+    body = _validate_body(_redact_field(fields.get("body")))
     importance = (
         _coerce_unit(fields["importance"], "importance")
         if fields.get("importance") is not None

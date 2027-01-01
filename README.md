@@ -66,7 +66,7 @@ This installs the `jjjardev_stack` package and the `jds` console script. On Wind
 
 ```bash
 python3 -m pip wheel . --no-deps -w dist
-python3 -m pip install dist/jjjardev_stack-0.1.2-py3-none-any.whl
+python3 -m pip install dist/jjjardev_stack-0.1.3-py3-none-any.whl
 ```
 
 If you prefer not to activate the environment, replace `jds` in the examples below with `python3 -m jjjardev_stack`.
@@ -331,7 +331,9 @@ jds --help
 jds init
 jds check
 jds memory add short_term --headline "Example" --abstract "Example memory" --body "Full text"
-jds memory list
+jds memory list --limit 20
+jds memory list --all            # include promoted/archived/superseded history
+jds memory list --stale-days 30  # asserted cards due for a freshness check
 jds memory show ID --body
 jds search QUERY
 jds claim add --raw ID --url URL --quote "Verbatim quote" --claim "Atomic claim"

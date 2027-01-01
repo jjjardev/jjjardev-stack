@@ -12,6 +12,17 @@ artifacts/
 state/
 HANDOFF.json
 jds.toml
+outbound_data/
+outbox/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.gz
+*.sqlite
+*.sqlite3
+*.sqlite.gz
 .webtap/
 .uitap/
 evidence/

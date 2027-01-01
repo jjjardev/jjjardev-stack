@@ -54,6 +54,8 @@ A memory card is the only search and list output by default. It contains exactly
 
 A list or search card never contains `body` or `source_urls`. `jds memory show ID` returns the card plus type-specific metadata for that single record (for example raw provenance fields or claim quote fields); the full body is returned only on an explicit request: `jds memory show ID --body`, `jds resume --open N`, or `jds artifact open`. Cards present headline first, then abstract, then compact metadata.
 
+`jds memory list` defaults to the same visibility as default search: only active records. Promoted and archived short-term records and superseded long-term records stay retained but are hidden unless `--all` is passed; `--limit N` / `--offset N` paginate the filtered, sorted results; `--stale-days N` filters to active asserted cards whose `updated_at` is older than N days for freshness review. `jds memory show ID` includes `promoted_to` for promoted short-term records.
+
 ## Vault-specific policies
 
 | Vault | Policy |

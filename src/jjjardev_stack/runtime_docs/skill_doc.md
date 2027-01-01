@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.11+ and a harness with shell/file tools. First setup needs PyPI or a wheel; research commands use network.
 metadata:
   author: jjjardev
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # jjjardev-stack
@@ -67,6 +67,8 @@ If the resolved path is an existing workspace, use it as-is; do not initialize a
 - **Checkpoint at milestones during long tasks.** After a research step, a set of user answers, a plan change, or before a context reset, write what changed, what is verified, and what comes next so a fresh session can resume from the cards and handoff alone. A typical cadence is every few turns of substantive work or at each natural phase boundary, not only at session end.
 - **Update before you add.** Prefer updating an existing active card over creating duplicates; when changing `--headline` or `--abstract`, pass a matching `--body` in the same `jds memory update` command; link a new card to the most relevant existing card.
 - **Respect verification levels.** Use `short_term` for in-progress context and `long_term` research facts only from verified claims; never promote an unverified assertion into a fact.
+- **Review asserted facts.** Periodically run `jds memory list --stale-days 30` to surface active asserted cards not updated recently; re-check contact/profile facts and refresh them with `jds memory update` (or supersede long-term facts) instead of letting them age silently. `jds resume` also warns on stderr when a handoff card is an asserted record older than 30 days.
+- **Keep cards clean.** `jds memory list` shows active cards only by default; use `--all` only when inspecting promoted, archived, or superseded history, and use `--limit`/`--offset` for large vaults. Never paste tokenized viewer URLs (`?token=...`) into memory; the CLI redacts them on write, and exposed tokens should be rotated by restarting the viewer.
 - **Close the loop.** Before ending a session (or handing off), run `jds handoff validate`; if something changed and the handoff still points at old next steps, fix the handoff first.
 
 ## Session protocol

@@ -34,6 +34,7 @@ overwrite existing state or write secrets to files.
   for in-progress context; long-term research facts only from verified claims)
   and refresh the handoff. Checkpoint at milestones during long tasks so a
   fresh session can resume from the cards and handoff alone.
+- **Review asserted memory while it is still fresh.** Run `jds memory list --stale-days 30` periodically and re-check or refresh asserted personal facts; keep tokenized viewer URLs out of memory (the CLI redacts tokens on write).
 - **Never push or publish without the human owner's explicit instruction.**
 - **TAM compatibility never edits TAM.** Compatibility comes only through this
   stack's own interfaces.

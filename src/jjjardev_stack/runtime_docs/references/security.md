@@ -18,7 +18,7 @@ This file summarizes the security rules in sections 2.9, 3.1, 3.5, 3.7, 3.8, and
 - Environment snapshots, logs, manifests, and exports redact values for environment variables whose names match secret patterns (for example `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `CREDENTIAL`, `AUTHORIZATION`, `COOKIE`, `PRIVATE_KEY`, `ACCESS_KEY`, `SESSION_ID`).
 - `.env` files are never copied into artifacts, snapshots, logs, or exports.
 - Export archives exclude environment secrets (3.1.10).
-- Never put credentials in `jds.toml`, memory bodies, artifact files, or handoff text. Use a `0600` token file named by `JDS_WEB_TOKEN_FILE` or the environment.
+- Memory card fields and bodies are redacted on write (`memory add`, `memory update`, `memory supersede`, and consolidation) with the same secret redactor used for logs: URL `?token=` values, `JDS_WEB_TOKEN=...` assignments, bearer/authorization strings, and secret-named environment values become `[REDACTED]`. Never put credentials in `jds.toml`, memory bodies, artifact files, or handoff text; use a `0600` token file named by `JDS_WEB_TOKEN_FILE` or the environment. When referring to a running viewer, cite the artifact ID and port, never the tokenized URL; restart the viewer if a token was exposed.
 
 ## Network fetching and SSRF guard
 

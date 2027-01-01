@@ -10,6 +10,7 @@ import shlex
 import shutil
 import sqlite3
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +18,10 @@ from . import __version__
 from .audit import append_audit, read_audit
 from .config import Config, default_toml, load_config
 from .errors import StackError, UsageError
-from .models import now_iso
+from .models import now_iso, parse_iso
 from .vaults import VaultStore
+
+_ASSERTED_REVIEW_DAYS = 30
 
 
 class _Parser(argparse.ArgumentParser):
@@ -127,6 +130,23 @@ def _build_parser() -> _Parser:
     )
     mlist.add_argument("--tag", default=None)
     mlist.add_argument("--project", default=None)
+    mlist.add_argument(
+        "--all",
+        dest="include_inactive",
+        action="store_true",
+        help="include promoted, archived, superseded, and expired cards",
+    )
+    mlist.add_argument(
+        "--limit", type=int, default=None, help="maximum number of cards to return"
+    )
+    mlist.add_argument("--offset", type=int, default=0, help="number of cards to skip")
+    mlist.add_argument(
+        "--stale-days",
+        dest="stale_days",
+        type=int,
+        default=None,
+        help="only asserted cards not updated in this many days",
+    )
     mupd = msub.add_parser("update", help="update short-term or temporary memory")
     mupd.add_argument("id")
     mupd.add_argument("--headline", default=None)
@@ -853,7 +873,14 @@ def _dispatch(
                 return 0
             if mc == "list":
                 result = memory.list_memories(
-                    store, vault_type=args.type, tag=args.tag, project=args.project
+                    store,
+                    vault_type=args.type,
+                    tag=args.tag,
+                    project=args.project,
+                    include_inactive=args.include_inactive,
+                    limit=args.limit,
+                    offset=args.offset,
+                    stale_days=args.stale_days,
                 )
                 _emit(result, as_json)
                 return 0
@@ -1032,6 +1059,26 @@ def _dispatch(
             from . import handoff
 
             result = handoff.resume(store, open_n=args.open_n)
+            cutoff = datetime.now(UTC) - timedelta(days=_ASSERTED_REVIEW_DAYS)
+            stale: list[dict[str, Any]] = []
+            for card in result.get("cards", []):
+                if card.get("verification") != "asserted":
+                    continue
+                try:
+                    updated = parse_iso(str(card.get("updated_at") or ""))
+                    if updated.tzinfo is None:
+                        updated = updated.replace(tzinfo=UTC)
+                except (ValueError, TypeError):
+                    continue
+                if updated <= cutoff:
+                    stale.append(card)
+            if stale:
+                refs = ", ".join(f"{c.get('id')} ({c.get('headline')})" for c in stale)
+                sys.stderr.write(
+                    f"warning: {len(stale)} asserted handoff card(s) older than "
+                    f"{_ASSERTED_REVIEW_DAYS} days need re-check: {refs}; "
+                    "run: jds memory list --stale-days 30\n"
+                )
             _emit(result, as_json)
             return 0
         if cmd == "artifact":
