@@ -119,6 +119,13 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 - **Dual sources of truth:** `jessie-career-driver/scripts/driver.sh status` now uses the absolute vault path (works from `$HOME` and any cwd) and prints a pointer note; outbound `AGENTS.md` and docs (`HANDOFF`, `WHATS-NEXT`, `INDEX`, `FULL-PICTURE`) carry a 2027-01-01 banner marking the jds workspace `~/jjjardev-workspace` as canonical live state and outbound docs as the narrative archive. A linked short-term memory card records the authority rule.
 - **Verification:** `tests/test_friction_fixes.py` adds 6 regression tests (199 total). `ruff check`, `ruff format --check`, `compileall`, full pytest, spec verifier, spec-diff, final-report check, beta-report check all PASS; `driver.sh status` and `driver.sh check` PASS from `$HOME`; installed `jds` in `~/.local/share/jjjardev-stack/venv` and installed skill docs synced locally. Changes committed locally only; not pushed or released.
 
+## v0.1.1 release (2027-01-01)
+
+- Release commit `5239058`; tag `v0.1.1`; release https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.1; assets `jjjardev_stack-0.1.1-py3-none-any.whl` (149,613 bytes, sha256 `5d2345ded35ad4507f50ef898cd7da183d7183e362e9b4cdba6cadf3d4997bdd`) and `SHA256SUMS`.
+- Validation: 199 tests, ruff check/format, compileall, spec verifier, spec-diff all PASS; clean-venv install + `jds init`/`jds check` PASS.
+- Install chain: downloaded wheel and `SHA256SUMS` from GitHub, `sha256sum -c` OK, installed into `~/.local/share/jjjardev-stack/venv` → `jds 0.1.1`; global skill updated with `npx skills@1.13.1 update jjjardev-stack -g -y` → installed `SKILL.md` metadata `version: "0.1.1"`, matching repo; `~/jjjardev-workspace` docs copies refreshed; installed-CLI smoke PASS (handoff count errors, card/body drift warning); `jds --workspace ~/jjjardev-workspace check` and `handoff validate` PASS.
+- CI: runs `53102351344` (`main`) and `53102355122` (tag `v0.1.1`) PASS on Python 3.11 and 3.12 using `actions/checkout@v7` and `actions/setup-python@v7`; the Node.js 20 deprecation warning is gone.
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -128,5 +135,4 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 5. Optional dense (`fastembed`) and document (`pypdf`, `python-docx`) extras are not installed in this environment; their branches are covered by unit monkeypatch tests and missing-extra behavior.
 6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
 7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
-8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval.
-9. CI action versions use Node.js 20-targeting releases (`actions/checkout@v4`, `actions/setup-python@v5`) and emit a GitHub deprecation warning; upgrade before the next release.
+8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval, and v0.1.1 followed explicit approval for the friction fixes.
