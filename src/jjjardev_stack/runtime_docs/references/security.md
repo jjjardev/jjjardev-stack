@@ -6,7 +6,7 @@ This file summarizes the security rules in sections 2.9, 3.1, 3.5, 3.7, 3.8, and
 
 - Single-user, local-only. There are no multi-user accounts, cloud sync, remote hosting, or telemetry (D17, NG-3).
 - The system sends no telemetry. Network access occurs only for explicit `research`, `discover`, `ingest`, or configured solver operations run during those commands. Local commands such as `memory add` create no network socket (AC-10).
-- All operations are confined to the resolved workspace root; local commands write no files outside it (3.1.5).
+- All operations are confined to the resolved workspace root; local commands write no files outside it, except the explicit archive destination named by `jds export --out PATH` (3.1.5, 3.1.10). `jds restore` reads only the archive path you explicitly supply.
 - No secrets in `jds.toml` (2.10, D52). The web token is never stored there.
 
 ## Secrets

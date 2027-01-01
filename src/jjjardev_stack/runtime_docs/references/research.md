@@ -24,7 +24,7 @@ Explicit sources are combined in that order and deduplicated by URL before fetch
 
 Rules:
 
-- Search providers are pluggable. A failing provider is recorded and skipped, and the next provider is tried (3.5.2, D28). Providers that return zero candidates are also recorded as warnings; no-candidate reports include provider diagnostics.
+- Search providers are pluggable. A failing provider is recorded and skipped, and the next provider is tried (3.5.2, D28). Providers that return zero candidates are also recorded as warnings; no-candidate reports include provider diagnostics. Provider results are sanity-checked against query terms: obvious unrelated results are skipped and recorded, and a provider whose entire result set is unrelated is treated as yielding no candidates rather than returning misleading URLs.
 - When no candidate can be discovered from any source, `jds research` exits 1 and still writes a report with provider errors (3.5.2, D30).
 - `jds research --candidates FILE` uses the candidate file before built-in search providers (AC-54). Accepted forms:
   - JSON array of URL strings or `{"url": "...", "title": "...", "provider": "..."}` objects.

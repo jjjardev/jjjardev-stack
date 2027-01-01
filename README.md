@@ -278,6 +278,7 @@ Experiment files and copied `--input` files live under `versions/<n>/files/`; th
 **6. Open the local viewer.** Start the token-gated read-only viewer in the background and verify it with curl:
 
 ```bash
+umask 077  # the startup JSON contains the per-run viewer token
 jds serve --json > /tmp/jds-serve.json 2> /tmp/jds-serve.log &
 SERVE_PID=$!
 sleep 1
@@ -292,9 +293,10 @@ curl -s -b /tmp/jds-cookies.txt "$BASE/audit" > /tmp/jds-audit.html
 grep -q "Audit log" /tmp/jds-audit.html && echo "Audit OK"
 
 kill "$SERVE_PID"
+rm -f /tmp/jds-serve.json /tmp/jds-serve.log /tmp/jds-cookies.txt /tmp/jds-gallery.html /tmp/jds-audit.html
 ```
 
-The startup URL exchanges the token for an `HttpOnly` cookie and redirects without the token. Gallery, artifact detail, source cards, experiment runs, conversion links, and audit view are read-only; HTML/SVG previews are sandboxed. You can also run `jds serve` in a terminal, open the printed URL in a browser, and press Ctrl-C to stop.
+The startup URL exchanges the token for an `HttpOnly` cookie and redirects without the token. Gallery, artifact detail, source cards, experiment runs, conversion links, and audit view are read-only; HTML/SVG previews are sandboxed. You can also run `jds serve` in a terminal, open the printed URL in a browser, and press Ctrl-C to stop. In the chat-driven setup, your harness starts and stops the viewer for you and returns the URL only to your session.
 
 **7. Check, export, and restore.**
 
@@ -340,6 +342,7 @@ Use `jds <command> --help` for flags. Every command accepts `--json`, `--workspa
 - **Port 8770 is busy** — omit `--port` to let the viewer scan upward, or pass an explicit free `--port N`. An explicitly occupied port exits 2.
 - **Viewer token is lost** — restart `jds serve`; the token is only in the startup URL, never stored in `jds.toml`.
 - **Research returns `blocked` or `failed`** — check the persisted report under `$JDS_WORKSPACE/state/reports/` and `jds log`; blocked private/local URLs are expected and remaining candidates continue.
+- **`jds discover` returns no candidates** — public search providers may block automated requests or return irrelevant results; the command skips those and exits 1. Ask your harness to use its own search and pass `--urls` or a `--candidates` file.
 - **Optional parsing/embeddings unavailable** — install `.[documents]` or `.[dense]`; core operations still work with `unsupported` extraction and sparse retrieval.
 
 ## Configuration

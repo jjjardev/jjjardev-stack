@@ -970,10 +970,24 @@ def _dispatch(
             _emit(result, as_json)
             return 0 if result.get("verified") else 1
         if cmd == "claim":
+            from . import memory
+
             record = research.add_claim(
                 store, args.raw, args.url, args.quote, args.claim, section=args.section
             )
-            _emit(record, as_json)
+            card = memory.get_memory(store, record["id"])
+            for extra in (
+                "raw_id",
+                "source_url",
+                "quote",
+                "quote_start",
+                "quote_end",
+                "audit_error",
+                "audited_at",
+            ):
+                if record.get(extra) is not None:
+                    card[extra] = record[extra]
+            _emit(card, as_json)
             return 0
         if cmd == "audit":
             result = research.audit_claims(store, claim_id=args.claim_id)

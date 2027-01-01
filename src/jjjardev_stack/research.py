@@ -563,13 +563,84 @@ def _run_search_provider(store: VaultStore, name: str, query: str, limit: int) -
     raise DomainError(f"unknown search provider: {name}")
 
 
+_SEARCH_STOPWORDS = {
+    "the",
+    "and",
+    "for",
+    "with",
+    "that",
+    "this",
+    "from",
+    "into",
+    "about",
+    "over",
+    "under",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "how",
+    "why",
+    "are",
+    "was",
+    "were",
+    "you",
+    "your",
+    "can",
+    "could",
+    "should",
+    "would",
+    "have",
+    "has",
+    "had",
+    "not",
+    "but",
+    "all",
+    "any",
+    "its",
+    "our",
+    "out",
+    "too",
+    "very",
+    "just",
+    "get",
+    "got",
+    "use",
+}
+
+
+def _query_relevance_tokens(query: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", (query or "").lower())
+    tokens: list[str] = []
+    for word in words:
+        if len(word) >= 3 and word not in _SEARCH_STOPWORDS and word not in tokens:
+            tokens.append(word)
+    return tokens
+
+
+def _result_is_relevant(tokens: list[str], title: str, url: str) -> bool:
+    if not tokens:
+        return True
+    haystack = f"{title} {url}".lower()
+    matched = sum(1 for token in tokens if token in haystack)
+    return matched >= max(1, (len(tokens) + 1) // 2)
+
+
 def _normalize_provider_results(
-    found: Any, name: str, limit: int, warnings: list[str]
+    found: Any,
+    name: str,
+    limit: int,
+    warnings: list[str],
+    query: str,
+    diagnostics: list[str],
 ) -> list[dict[str, str]]:
     if found is None:
         return []
     if not isinstance(found, (list, tuple)):
         raise DomainError(f"search provider {name} returned an invalid result")
+    query_tokens = _query_relevance_tokens(query)
+    skipped = 0
     out: list[dict[str, str]] = []
     seen: set[str] = set()
     for item in found:
@@ -592,12 +663,19 @@ def _normalize_provider_results(
                 f"search provider {name} returned an invalid URL: {redact_text(str(exc))}"
             )
             continue
+        title_clean = " ".join(str(title).split())
+        if not _result_is_relevant(query_tokens, title_clean, validated):
+            skipped += 1
+            continue
         if validated in seen:
             continue
         seen.add(validated)
-        out.append(
-            {"url": validated, "title": " ".join(str(title).split()), "provider": name}
+        out.append({"url": validated, "title": title_clean, "provider": name})
+    if skipped:
+        warnings.append(
+            f"search provider {name} skipped {skipped} irrelevant candidate(s)"
         )
+        diagnostics.append(f"{name}: skipped {skipped} irrelevant candidate(s)")
     return out
 
 
@@ -622,7 +700,9 @@ def _provider_chain(
         attempted.append(name)
         try:
             found = _run_search_provider(store, name, query, limit)
-            normalized = _normalize_provider_results(found, name, limit, warnings)
+            normalized = _normalize_provider_results(
+                found, name, limit, warnings, query, diagnostics
+            )
         except Exception as exc:  # noqa: BLE001 - failing provider is skipped (D28)
             msg = redact_text(str(exc).strip() or exc.__class__.__name__)
             diagnostics.append(f"{name}: {msg}")

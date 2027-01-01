@@ -339,6 +339,8 @@ def test_claim_research_audit_pipeline(tmp_path: Path, monkeypatch: pytest.Monke
         "Water boils at 100 C",
     )
     assert claim["verification"] == "verified" and claim["id"].startswith("dist_")
+    assert "body" not in claim and "body_hash" not in claim
+    assert claim["raw_id"] == raw_id and claim["quote"]
     bad = jjson(
         ws,
         "claim",

@@ -523,7 +523,7 @@ def test_plugin_search_provider_overrides_builtin(store, safe_urls, monkeypatch)
     class SearchPlugin:
         def search(self, query: str, limit: int = 5):
             calls.append((query, limit))
-            return [{"url": URL_A, "title": "Plugin A"}]
+            return [{"url": URL_A, "title": "Hello result"}]
 
     def fake_get_plugin(kind: str, name: str):
         if (kind, name) == ("search", "custom"):
@@ -589,7 +589,7 @@ def test_discover_query_raises_when_all_providers_fail(store, monkeypatch):
 def test_builtin_duckduckgo_html_parser(store, safe_urls, monkeypatch):
     ddg_html = (
         b'<a class="result__a" href="//duckduckgo.com/l/?uddg='
-        b'https%3A%2F%2Fexample.org%2Fone">One &amp; Only</a>'
+        b'https%3A%2F%2Fexample.org%2Fpython-sqlite">Python SQLite &amp; Only</a>'
     )
     calls: list[str] = []
 
@@ -604,8 +604,8 @@ def test_builtin_duckduckgo_html_parser(store, safe_urls, monkeypatch):
 
     assert result == [
         {
-            "url": "https://example.org/one",
-            "title": "One & Only",
+            "url": "https://example.org/python-sqlite",
+            "title": "Python SQLite & Only",
             "provider": "duckduckgo",
         }
     ]
@@ -620,7 +620,7 @@ def test_builtin_bing_provider_after_ddg_failure(store, safe_urls, monkeypatch):
         raise DomainError("ddg failed")
 
     monkeypatch.setattr(research, "_search_duckduckgo", ddg_down)
-    bing_html = b'<li class="b_algo"><h2><a href="https://example.org/two">Two &amp; More</a></h2></li>'
+    bing_html = b'<li class="b_algo"><h2><a href="https://example.org/python-sqlite-guide">Python SQLite &amp; More</a></h2></li>'
     calls: list[str] = []
 
     def fake_fetch(url: str, **kwargs: Any) -> FetchResult:
@@ -632,7 +632,11 @@ def test_builtin_bing_provider_after_ddg_failure(store, safe_urls, monkeypatch):
     result = research.discover_query(store, "python sqlite", limit=3)
 
     assert result == [
-        {"url": "https://example.org/two", "title": "Two & More", "provider": "bing"}
+        {
+            "url": "https://example.org/python-sqlite-guide",
+            "title": "Python SQLite & More",
+            "provider": "bing",
+        }
     ]
     assert len(calls) == 1
     assert "bing.com/search" in calls[0]

@@ -163,7 +163,9 @@ def _safe_markdown_href(raw: str) -> str | None:
     return None
 
 
-_INLINE_MD_RE = re.compile(r"`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*")
+_INLINE_MD_RE = re.compile(
+    r"`([^`]+)`|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*\*([^*]+)\*\*"
+)
 
 
 def _render_markdown_inline(text: str) -> str:

@@ -17,7 +17,7 @@ import pytest
 
 from jjjardev_stack import research, webapp
 from jjjardev_stack.config import load_config
-from jjjardev_stack.errors import UsageError
+from jjjardev_stack.errors import DomainError, UsageError
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -256,7 +256,9 @@ def test_provider_chain_records_zero_result_provider_warnings(
         monkeypatch.setattr(
             research,
             "_search_bing",
-            lambda st, query, limit: [{"url": "https://example.com/a", "title": "A"}],
+            lambda st, query, limit: [
+                {"url": "https://example.com/query", "title": "Query result"}
+            ],
         )
         warnings: list[str] = []
         found, attempted, diagnostics = research._provider_chain(
@@ -469,3 +471,47 @@ def test_markdown_renderer_handles_lists_links_code_and_escaping():
     assert "<code>inline</code>" in rendered and "<strong>bold</strong>" in rendered
     assert "javascript:alert" not in rendered or "<a" not in rendered
     assert "<script>" not in rendered and "&lt;script&gt;" in rendered
+    assert "<p>bad</p>" in rendered and "bad)." not in rendered
+
+
+def test_provider_chain_skips_irrelevant_search_noise(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from jjjardev_stack.vaults import VaultStore
+
+    cfg = load_config(tmp_path)
+    store = VaultStore(cfg)
+    try:
+        monkeypatch.setattr(research, "get_plugin", lambda kind, name: None)
+        monkeypatch.setattr(research, "_search_duckduckgo", lambda st, query, limit: [])
+        monkeypatch.setattr(
+            research,
+            "_search_bing",
+            lambda st, query, limit: [
+                {
+                    "url": "https://events.example/philippines",
+                    "title": "Events in Pampanga",
+                }
+            ],
+        )
+        with pytest.raises(DomainError, match="irrelevant"):
+            research.discover_query(store, "rust borrow checker", limit=3)
+    finally:
+        store.close()
+
+
+def test_missing_explicit_config_path_is_usage_error(tmp_path: Path):
+    ws = tmp_path / "ws"
+    jjson(ws, "init")
+    missing = tmp_path / "missing.toml"
+    result = jds(
+        ws,
+        "--config",
+        str(missing),
+        "check",
+        "--json",
+        expect=2,
+    )
+    payload = json.loads(result.stdout)
+    assert payload["exit_code"] == 2
+    assert "config file not found" in payload["error"]

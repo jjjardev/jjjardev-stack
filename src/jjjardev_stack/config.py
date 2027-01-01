@@ -144,9 +144,12 @@ def load_config(
     config_path: str | os.PathLike[str] | None = None,
 ) -> Config:
     root = resolve_workspace(workspace)
-    cfg_path = (
-        Path(config_path).expanduser().resolve() if config_path else root / "jds.toml"
-    )
+    if config_path is not None:
+        cfg_path = Path(config_path).expanduser().resolve()
+        if not cfg_path.is_file():
+            raise UsageError(f"config file not found: {cfg_path}")
+    else:
+        cfg_path = root / "jds.toml"
     values = copy.deepcopy(DEFAULTS)
     if cfg_path.exists():
         try:
