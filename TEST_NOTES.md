@@ -148,6 +148,22 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 - Install chain: downloaded wheel + `SHA256SUMS` from GitHub, `sha256sum -c` OK, installed → `jds 0.1.3`; global skill updated → metadata `version: "0.1.3"`, `SKILL.md` matches repo; `~/jjjardev-workspace/{SKILL.md,AGENTS.md,skill_reference/}` synced; `jds check` PASS; live workspace default list shows 8 active short_term cards instead of 32, `--all` shows 24 promoted + 8 active.
 - CI: runs `53117464785` (`main`) and `53117468470` (tag `v0.1.3`) PASS on Python 3.11/3.12 with actions v7.
 
+## v0.1.4 release — Tier-0 curation, concurrency, identity, and spec revision 6 (2027-01-01)
+
+- Contract amendment: frozen spec revision 6 (SHA-256 `ecb9ae037bf9088b976d030a639eeb0ecc735fb5af4fca75d86665f31e4b013e`), decisions D75–D80 (80 total, 0 OPEN), 152 acceptance criteria; `verify-spec-outputs.sh --strict-new-ac` PASS, `spec-diff.py --strict` PASS, `gate-check.py` PASS, `ac-runner.py coverage` 152/152.
+- Delivered Tier-0 items from both shared-memory improvement briefs:
+  - Workspace write lock (`src/jjjardev_stack/lock.py`, `.jds.lock`, default 5 s wait, `JDS_LOCK_TIMEOUT`, exit 1 retry text) wrapping mutating CLI commands; concurrent memory and artifact-version subprocess tests.
+  - `jds handoff set --expect UPDATED_AT` CAS; handoff `updated_at` now microsecond-precision; stale CAS rejects with exit 1 and leaves `HANDOFF.json` unchanged.
+  - `jds memory confirm ID` refresh verb for active `short_term`/`personal_memory` long_term with audit record; rejects unsupported/inactive/missing cards.
+  - `JDS_AGENT`/`JDS_SESSION` audit identity fields and `jds log` filters `--since`, `--actor`, `--action`, `--status`, `--harness`.
+  - Extras CI job installing `.[dev,dense,documents]`, pre-fetching `BAAI/bge-small-en-v1.5`, and running real PDF/DOCX extraction + quote verification and dense embedding tests; verified locally in a temp venv with `pypdf`, `python-docx`, `fastembed` (`3 passed`) and on GitHub CI.
+  - `CHANGELOG.md`, full repo/runtime docs byte-sync guard test, next-state theme toggle `aria-label`, and `skill_reference/multi-harness.md` + docs.
+- Release commit `2bcb49c`; tag `v0.1.4`; release https://github.com/jjjardev/jjjardev-stack/releases/tag/v0.1.4; assets `jjjardev_stack-0.1.4-py3-none-any.whl` (157,896 bytes, sha256 `4c33a2fa55140f60ee9cca1294bdf6b26ebb5c27a843216787af8066dc23616d`) and `SHA256SUMS`.
+- Verification: 214 tests collected (extras tests skip in the core matrix and run in the extras job), ruff check/format, compileall clean; clean-venv install of the wheel PASS (`jds 0.1.4`, init/check).
+- Install chain: downloaded wheel + `SHA256SUMS`, `sha256sum -c` OK, installed → `jds 0.1.4`; global skill updated → metadata `version: "0.1.4"`, `SKILL.md` matches repo; workspace `SKILL.md`/`AGENTS.md`/`skill_reference/` synced; `jds check` PASS; handoff valid.
+- CI: runs `53120336463` (`main`) and `53120340430` (tag `v0.1.4`) PASS with jobs `test (3.11)`, `test (3.12)`, and `extras`.
+- Remaining from the improvement briefs (not in 0.1.4): Tier-1 crash-intent staging (S2-05/C1-3), plugin wiring (S2-06/C2-09), schema migrations; retrieval benchmark; quality-gate tooling (coverage/type/property); scale probe; importers; module split; resume script; encrypted export; handoff lanes decision implementation; shared viewer token/status; secret scan in `jds check`; `jds status`; duplicate-claim advisory. Tracked in temporary memories `tmp_01MB8909SSG1NEAXTAWDSE4YPB` and `tmp_01MB890CTX8WC1VEDAXTJZ5781` (expire 2027-01-08).
+
 ## Honest open loops
 
 1. Stage 3 human hands-on use is substituted by automated CLI/web smoke; a human still needs to use the system and confirm feel.
@@ -158,4 +174,5 @@ Feedback from real use of the migrated outbound workspace surfaced four friction
 6. Writes do not pre-scan the full vault for pre-existing logical FTS/embedding content corruption on every operation; `jds check` detects it and reports exit 1. Structural SQLite errors still fail writes.
 7. Public search providers may block automated clients or return unrelated results; results are relevance-filtered and failure is reported honestly as exit 1. Use explicit `--urls` or `--candidates` for deterministic research.
 8. Stage 3/7 testing was delegated by the Oracle to fresh subagents and passed; v0.1.0 was published to GitHub after explicit Oracle approval, v0.1.1 followed explicit approval for the friction fixes, v0.1.2 shipped the memory-cadence docs update, and v0.1.3 followed explicit approval for curation/freshness/token-hygiene fixes.
-9. Semantic quality (`what` a card says, not just length or recency) remains writer discipline: the system enforces visibility, pagination, and 30-day freshness surfacing (`--stale-days`, resume warning) but does not judge prose quality or completeness.
+9. Semantic quality (`what` a card says, not just length or recency) remains writer discipline: the system enforces visibility, pagination, and 30-day freshness surfacing (`--stale-days`, `memory confirm`, resume warning) but does not judge prose quality or completeness.
+10. Improvement-brief items beyond v0.1.4 Tier 0 remain open: crash-intent staging, plugin wiring, schema migrations, retrieval benchmark, quality gates, scale probe, importers, module split, resume script, optional encryption, handoff lanes, shared viewer token/status, secret scan in `jds check`, `jds status`, and duplicate-claim advisory.
